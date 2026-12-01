@@ -1,0 +1,77 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>__TITLE__</title><style>/*__BASE_CSS__*/
+.next{border-left:4px solid var(--accent);background:var(--panel);border-radius:8px;padding:10px 14px;margin-bottom:14px}
+.next code{background:var(--chip);padding:2px 6px;border-radius:4px}
+.snap td:first-child{color:var(--muted);width:40%}.links a{margin-right:12px}
+.tree td{font-size:12px}.tree td:first-child{font-family:var(--mono)}
+</style></head><body>
+<header class="top"><div class="title"><h1>📌 __TITLE__</h1><span class="meta" id="meta"></span><span class="spacer"></span>
+<span class="links small"><a id="lnk-log">Activity log</a><a id="lnk-scope">Scope status</a><a id="lnk-eval">Evaluation</a></span><button id="theme">◐</button></div></header>
+<main>
+<div class="next" id="next"></div>
+<div class="cards" id="kpis"></div>
+<div class="grid2">
+ <div class="panel"><h2>Snapshot <span class="muted small" id="ctxv"></span></h2><table class="snap" id="snap"></table></div>
+ <div class="panel"><h2>Key facts</h2><ul id="facts"></ul><h3>PM decisions</h3><ul id="dec"></ul></div>
+</div>
+<div class="grid2">
+ <div class="panel"><h2>Scope</h2><div id="scope"></div></div>
+ <div class="panel"><h2>Open questions & gaps <span class="muted small">(from context)</span></h2><ul id="oq"></ul></div>
+</div>
+<div class="grid2">
+ <div class="panel"><h2>Research outputs (versioned)</h2><div id="research"></div><h3>Context versions</h3><div id="ctxh"></div></div>
+ <div class="panel"><h2>Sources</h2><div id="refs"></div></div>
+</div>
+<div class="grid2">
+ <div class="panel"><h2>Value summaries</h2><div id="value"></div></div>
+ <div class="panel"><h2>Recent activity <a class="small" id="lnk-log2">open full log →</a></h2><div id="recent"></div></div>
+</div>
+<details class="box"><summary><b>All files in this project</b><span class="muted small" id="fcount"></span></summary><div class="inner" style="padding:10px 14px"><input type="search" id="fq" placeholder="Filter files…" style="margin-bottom:8px"><table class="tree" id="files"></table></div></details>
+</main>
+<script id="data" type="application/json">__DATA_JSON__</script>
+<script>
+(function(){
+const D=JSON.parse(document.getElementById('data').textContent),$=id=>document.getElementById(id),P=D.project;
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const href=p=>encodeURI(p).replace(/#/g,'%23');const a=(p,t)=>`<a href="${href(p)}">${esc(t||p)}</a>`;
+let th=localStorage.getItem('pmtheme');const theme=()=>document.documentElement.setAttribute('data-theme',th||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'));
+$('theme').onclick=()=>{th=document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark';localStorage.setItem('pmtheme',th);theme()};theme();
+$('meta').textContent='auto-updated '+D.generated.replace('T',' ');
+const has=p=>D.files.some(f=>f.path===p);
+[['lnk-log',D.log.html],['lnk-log2',D.log.html],['lnk-scope',D.scope.status_html],['lnk-eval',D.scope.evaluation_html]].forEach(([id,p])=>{const e=$(id);if(has(p))e.href=href(p);else{e.style.opacity=.4;e.title='not generated yet'}});
+const C=D.context,R=D.references,rp=R.plan||{},sc=D.scope,ss=sc.summary,vp=D.value.plan||{};
+// next step
+const newRefs=(rp.new||[]).length+(rp.urls_new||[]).length,newVal=(vp.new||[]).length,anyResearch=['references','market','internet'].some(k=>D.research[k].length);
+let nx;if(!C.version)nx=['/project-init '+P,'No context file yet.'];
+else if(newRefs)nx=[`/project-research ${P}`,`${newRefs} new reference source(s) not read yet.`];
+else if(!anyResearch)nx=[`/project-research ${P} --all`,'No research has been run yet.'];
+else if(!sc.exists)nx=[`/project-scope ${P}`,'Research is ready; no scope written yet.'];
+else if(ss&&ss.required_pct<100)nx=[`/project-scope ${P}`,`Scope is ${ss.required_pct}% complete for the ${ss.stage==='EC'?'EC':'Product Brief'} stage: answer the open questions.`];
+else if(newVal)nx=[`/project-value ${P}`,`${newVal} new value document(s) not summarized.`];
+else nx=[`/project-evaluate ${P}`,'Everything is up to date.'];
+$('next').innerHTML=`<b>Suggested next step:</b> <code>${esc(nx[0])}</code> <span class="muted">— ${esc(nx[1])}</span>`;
+const lockN=Object.values(R.locked||{}).filter(x=>x.status.startsWith('Read')).length;
+$('kpis').innerHTML=[['Context',C.version||'—',C.path?a(C.path,'open'):''],['References read',lockN,newRefs?`<span class="st warn">${newRefs} new</span>`:'all read'],
+['Research files',['references','market','internet'].reduce((n,k)=>n+(D.research[k].length?1:0),0)+' / 3','latest versions below'],
+['Scope (required)',ss?ss.required_pct+'%':'—',sc.exists?a(sc.path,'open scope'):'not written'],['Value reports',D.value.reports.length,newVal?`<span class="st warn">${newVal} new docs</span>`:''],['Log events',D.log.count,a(D.log.html,'open log')]]
+.map(([k,v,s])=>`<div class="card"><div class="k">${k}</div><div class="v">${esc(v)}</div><div class="s">${s}</div></div>`).join('');
+$('ctxv').innerHTML=C.version?`${esc(C.version)} · ${a(C.path,'open')}`:'';
+$('snap').innerHTML=Object.entries(C.snapshot||{}).map(([k,v])=>`<tr><td>${esc(k)}</td><td>${esc(v)||'<span class="muted">—</span>'}</td></tr>`).join('')||'<tr><td class="muted">No snapshot yet</td></tr>';
+const ul=(arr,empty)=>arr&&arr.length?arr.map(x=>'<li>'+esc(x)+'</li>').join(''):`<li class="muted">${empty}</li>`;
+$('facts').innerHTML=ul(C.key_facts,'No key facts yet. Run /project-research.');$('dec').innerHTML=ul(C.decisions,'None recorded.');$('oq').innerHTML=ul(C.open_questions,'None listed.');
+const col=p=>p>=80?'var(--good)':p>=40?'var(--mid)':'var(--bad)';
+$('scope').innerHTML=sc.exists?`<div>${a(sc.path,'📄 '+sc.path)}</div>${ss?`<div style="margin:10px 0"><div class="small muted">Required for ${ss.stage==='EC'?'EC':'Product Brief'}: <b>${ss.required_pct}%</b> · overall ${ss.overall_pct}% · ${sc.runs} run(s)</div><div class="bar" style="height:10px"><i style="width:${ss.required_pct}%;background:${col(ss.required_pct)}"></i></div>
+<div class="small" style="margin-top:6px"><span class="st answered">${ss.required_counts.answered} answered</span> · <span class="st partial">${ss.required_counts.partial} partial</span> · <span class="st unanswered">${ss.required_counts.unanswered} need PM input</span></div></div>`:''}
+<div class="links small">${has(sc.doc_html)?a(sc.doc_html,'Scope document'+(sc.version?' v'+sc.version:'')):''} ${has(sc.status_html)?a(sc.status_html,'Open questions report'):''}${sc.pending_pm_inputs?` <span class="muted">· ${sc.pending_pm_inputs} PM answers queued for next context</span>`:''} ${has(sc.evaluation_html)?a(sc.evaluation_html,'Evaluation'):''}</div>`:'<span class="muted">No scope yet. Run /project-scope after research.</span>';
+const lbl={references:'Reference research [S#]',market:'Market research [M#]',internet:'Internet research [W#]',value:'Value summary data'};
+$('research').innerHTML='<table>'+['references','market','internet'].map(k=>{const v=D.research[k];return `<tr><td>${lbl[k]}</td><td>${v.length?a(v[v.length-1].path,'latest '+v[v.length-1].v):'<span class="muted">not run</span>'}</td><td class="small muted">${v.slice(0,-1).reverse().map(x=>a(x.path,x.v)).join(' ')}</td></tr>`}).join('')+'</table>';
+$('ctxh').innerHTML=C.history.length?C.history.slice().reverse().map(x=>a(x.path,x.v)).join(' · '):'<span class="muted">—</span>';
+const lk=Object.entries(R.locked||{});
+$('refs').innerHTML=`<table><tr><th>File</th><th>Tag</th><th>Status</th><th>Read on</th></tr>${lk.map(([f,x])=>`<tr><td class="small">${f.startsWith('http')?a(f):a('references/'+f,f)}</td><td>${esc(x.tag)}</td><td class="small">${esc(x.status)}</td><td class="small">${esc(x.read_on)}</td></tr>`).join('')}
+${(rp.new||[]).map(f=>`<tr><td class="small">${a('references/'+f,f)}</td><td>—</td><td><span class="st warn">new · not read</span></td><td></td></tr>`).join('')}${(rp.changed||[]).map(f=>`<tr><td class="small">${a('references/'+f,f)}</td><td>—</td><td><span class="st warn">changed since read</span></td><td></td></tr>`).join('')}</table>`;
+$('value').innerHTML=(D.value.reports.length?D.value.reports.slice().reverse().map((x,i)=>`<div>${a(x.path,(i?'':'⭐ ')+'Value summary '+x.v)}</div>`).join(''):'<span class="muted">No value summary yet.</span>')+(newVal?`<div class="small st warn" style="margin-top:6px">${newVal} new document(s) in value/ not yet summarized</div>`:'');
+$('recent').innerHTML=D.log.recent.length?'<table>'+D.log.recent.map(e=>`<tr><td class="small mono muted">${esc(e.ts.slice(5,16).replace('T',' '))}</td><td class="small">${esc(e.step||e.skill)}</td><td><span class="st ${esc(e.status)}">${esc(e.status)}</span></td><td class="small">${esc(e.summary)}</td></tr>`).join('')+'</table>':'<span class="muted">No activity yet.</span>';
+function files(){const q=$('fq').value.toLowerCase();$('files').innerHTML='<tr><th>Path</th><th>Size</th><th>Modified</th></tr>'+D.files.filter(f=>!q||f.path.toLowerCase().includes(q)).map(f=>`<tr><td>${a(f.path)}</td><td>${f.size>1048576?(f.size/1048576).toFixed(1)+' MB':Math.ceil(f.size/1024)+' KB'}</td><td>${esc(f.mtime)}</td></tr>`).join('')}
+$('fcount').textContent=D.files.length+' files';$('fq').oninput=files;files();
+})();
+</script></body></html>

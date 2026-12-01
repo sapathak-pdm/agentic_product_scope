@@ -1,0 +1,60 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>__TITLE__</title><style>/*__BASE_CSS__*/
+.q>summary{display:grid!important;grid-template-columns:12px 92px 96px 1fr 120px;gap:10px}
+.matrix td,.matrix th{text-align:center;font-size:12px;padding:4px}.matrix td.n{text-align:left;white-space:nowrap}
+.cell{display:inline-block;min-width:44px;border-radius:4px;padding:2px 4px;color:#fff;font-weight:600}
+.secsum{display:flex;gap:10px;align-items:center;flex:1}.secsum .bar{width:140px}
+</style></head><body>
+<header class="top"><div class="title"><h1>🧩 __TITLE__</h1><span class="meta" id="meta"></span><span class="spacer"></span>
+<label class="small muted">Run</label><select id="run"></select><button id="exp">Expand all</button><button id="col">Collapse all</button><button id="theme">◐</button></div>
+<div class="tabs"><button id="t-q" class="on">Open questions (by section)</button><button id="t-log">Section log (all runs)</button></div>
+<div class="controls" id="qctl"><input type="search" id="q" placeholder="Search questions, notes, evidence…">
+<div class="group" id="f-status"><label>Status</label></div><div class="group" id="f-group"><label>Section group</label></div>
+<div class="group"><label>Scope</label><select id="req"><option value="req">Required for current stage</option><option value="all">All sections</option></select></div></div>
+</header>
+<main><div class="cards" id="kpis"></div><div id="view"></div></main>
+<script id="data" type="application/json">__DATA_JSON__</script>
+<script>
+(function(){
+const D=JSON.parse(document.getElementById('data').textContent),$=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KEY='pmscope:'+D.project,S=Object.assign({tab:'q',status:['unanswered','partial'],group:[],req:'req',q:'',theme:null},JSON.parse(localStorage.getItem(KEY)||'{}'));
+const save=()=>localStorage.setItem(KEY,JSON.stringify(S));
+const theme=()=>document.documentElement.setAttribute('data-theme',S.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'));
+$('theme').onclick=()=>{S.theme=document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark';save();theme()};theme();
+const runs=D.runs||[];$('meta').textContent=`${runs.length} scope runs · generated ${D.generated.replace('T',' ')}`;
+if(!runs.length){$('view').innerHTML='<div class="empty">No scope runs recorded yet. Run /project-scope.</div>';$('qctl').style.display='none';return}
+$('run').innerHTML=runs.map((r,i)=>`<option value="${i}">${esc(r.ts.replace('T',' '))} · context ${esc(r.context_version||'?')}</option>`).reverse().join('');
+let R=runs[runs.length-1];$('run').onchange=e=>{R=runs[+e.target.value];draw()};
+const col=p=>p>=80?'var(--good)':p>=40?'var(--mid)':'var(--bad)';
+const bar=p=>`<div class="bar"><i style="width:${p}%;background:${col(p)}"></i></div>`;
+function chips(id,dim,vals){const box=$(id);box.querySelectorAll('.chip').forEach(c=>c.remove());vals.forEach(v=>{const c=document.createElement('span');c.className='chip'+(S[dim].includes(v)?' on':'');c.textContent=v;
+c.onclick=()=>{const a=S[dim],i=a.indexOf(v);i>=0?a.splice(i,1):a.push(v);save();c.classList.toggle('on');draw()};box.appendChild(c)})}
+chips('f-status','status',['unanswered','partial','answered']);chips('f-group','group',['Header','Why','Who','What','How','When']);
+$('q').value=S.q;$('q').oninput=e=>{S.q=e.target.value;save();draw()};$('req').value=S.req;$('req').onchange=e=>{S.req=e.target.value;save();draw()};
+$('t-q').onclick=()=>{S.tab='q';save();draw()};$('t-log').onclick=()=>{S.tab='log';save();draw()};
+$('exp').onclick=()=>document.querySelectorAll('#view details').forEach(d=>d.open=true);$('col').onclick=()=>document.querySelectorAll('#view details').forEach(d=>d.open=false);
+function kpis(){const s=R.summary,c=s.required_counts;$('kpis').innerHTML=[
+['Required complete',s.required_pct+'%',`${s.stage==='EC'?'Execute Commit':'Product Brief'} stage`],['Overall (incl. EC)',s.overall_pct+'%',`${s.total} questions`],
+['Answered',c.answered,'required questions'],['Partial',c.partial,'need more detail'],['Unanswered',c.unanswered,'need PM input'],['Context used',esc(R.context_version||'?'),esc(R.ts.replace('T',' '))]]
+.map(([k,v,x])=>`<div class="card"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${x}</div></div>`).join('')}
+function qview(){const term=S.q.toLowerCase();let h='',shown=0;
+R.sections.forEach(sec=>{if(S.req==='req'&&!sec.required)return;if(S.group.length&&!S.group.includes(sec.group))return;
+ const qs=sec.questions.filter(q=>(!S.status.length||S.status.includes(q.status))&&(!term||[q.text,q.note,(q.evidence||[]).join(' ')].join(' ').toLowerCase().includes(term)));
+ if(!qs.length)return;shown+=qs.length;const open=sec.questions.filter(q=>q.status!=='answered').length;
+ h+=`<details class="box" ${sec.state!=='complete'?'open':''}><summary><span class="secsum"><b>${esc(sec.group)} › ${esc(sec.name)}</b><span class="badge">${esc(sec.stage)}${sec.required?'':' · not required now'}</span>${bar(sec.pct)}<span class="small">${sec.pct}%</span><span class="st ${sec.state==='complete'?'complete':open?'partial':'complete'}">${open?open+' open':'done'}</span></span></summary><div class="inner">`+
+ qs.map(q=>`<details class="line q"><summary><code>${esc(q.id)}</code><span class="st ${esc(q.status)}">${esc(q.status)}</span><span class="ellip" title="${esc(q.text)}">${esc(q.text)}</span><span class="small muted ellip">${(q.evidence||[]).map(esc).join(' ')}</span></summary>
+ <div class="body"><div class="lbl">Question</div>${esc(q.text)}${q.note?'<div class="lbl">Note</div>'+esc(q.note):''}<div class="lbl">Evidence used</div>${(q.evidence||[]).length?(q.evidence||[]).map(e=>'<span class="badge">'+esc(e)+'</span>').join(' '):'<span class="muted">none in context</span>'}
+ ${q.status!=='answered'?'<div class="lbl">PM action</div>Provide this information (answer in /project-scope or add a source to references/), then re-run /project-scope.':''}</div></details>`).join('')+'</div></details>'});
+$('view').innerHTML=h||'<div class="empty">Nothing matches. All filtered questions are answered 🎉</div>'}
+function logview(){const secs=runs[runs.length-1].sections;
+let h='<div class="panel"><h2>Section completion across scope runs</h2><div style="overflow:auto"><table class="matrix"><tr><th style="text-align:left">Section</th><th>Stage</th>'+runs.map(r=>`<th title="${esc(r.run)}">${esc(r.ts.slice(5,16).replace('T',' '))}<br><span class="muted">${esc(r.context_version||'')}</span></th>`).join('')+'</tr>';
+secs.forEach((s,i)=>{h+=`<tr><td class="n">${esc(s.group)} › ${esc(s.name)}</td><td>${esc(s.stage)}</td>`+runs.map(r=>{const x=r.sections.find(y=>y.id===s.id);return x?`<td><span class="cell" style="background:${col(x.pct)}">${x.pct}%</span></td>`:'<td>—</td>'}).join('')+'</tr>'});
+h+='<tr><td class="n"><b>Required total</b></td><td></td>'+runs.map(r=>`<td><b>${r.summary.required_pct}%</b></td>`).join('')+'</tr></table></div></div>';
+h+='<div class="panel"><h2>Sections still needing PM input (latest run)</h2><table><tr><th>Section</th><th>Stage</th><th>Done</th><th>Open questions</th></tr>'+
+secs.filter(s=>s.state!=='complete').map(s=>`<tr><td>${esc(s.group)} › ${esc(s.name)}</td><td>${esc(s.stage)}${s.required?'':' (later)'}</td><td>${s.pct}%</td><td>${s.questions.filter(q=>q.status!=='answered').map(q=>'<div><code>'+esc(q.id)+'</code> '+esc(q.text)+'</div>').join('')}</td></tr>`).join('')+'</table></div>';
+$('view').innerHTML=h}
+function draw(){$('t-q').classList.toggle('on',S.tab==='q');$('t-log').classList.toggle('on',S.tab==='log');$('qctl').style.display=S.tab==='q'?'':'none';kpis();S.tab==='q'?qview():logview()}
+draw();
+})();
+</script></body></html>

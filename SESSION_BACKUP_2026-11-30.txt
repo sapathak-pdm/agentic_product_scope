@@ -1,0 +1,150 @@
+SESSION BACKUP: PM Workspace (AKAM_Projects)
+Written: 2026-11-30 · Covers the Claude Code session of 2026-11-27 → 2026-11-30
+Purpose: hand-over notes, so a new Claude user/session can pick up where this one stopped.
+Local file. Don't commit it to a shared repository (it mentions internal project details).
+
+======================================================================
+1. HOW TO RESUME IN A NEW SESSION
+======================================================================
+- cd /Users/sapathak/Downloads/AKAM/AKAM_Projects && claude
+  (Always start from the repository root so the skills, agents, CLAUDE.md and the hook load.)
+- Tell Claude: "Read SESSION_BACKUP_2026-11-30.txt, README.md and CLAUDE.md, then continue."
+- Workspace rules are in CLAUDE.md. Full user documentation is in README.md.
+- After switching Claude users: run /status to confirm the account, and re-approve the toolkit
+  in /permissions if prompted (Bash: python3 .claude/pmkit/pm.py:*).
+- Auto-memory from the old user's Claude profile does NOT carry over to the new user.
+  This file and README.md are the hand-over.
+
+======================================================================
+2. WHAT WAS ASKED, AND WHAT WAS DECIDED
+======================================================================
+a) "The scope HTML is read-only; I want to edit it, Save, and get a new scope version."
+   - Root cause: the page was opened from disk (file://); a browser can't write files from there.
+     Editing only worked through the local server (pm.py serve).
+   - Decision (PM): keep the server option AND add saving straight from the opened file in
+     Chrome/Edge (File System Access API). No extra command needed to save.
+     Chrome/Edge-only is acceptable.
+   - Decision (PM): the PM can edit ANY section (not just open questions).
+     Save changes only the sections that were edited.
+
+b) "Once inputs are saved, the scope-writer must redo the scope with all inputs; the download
+   must reflect the newer changes."
+   - Constraint: a web page can't start a Claude agent by itself.
+   - Decision (PM): option "I run /project-scope". Save queues the inputs. The page shows the
+     command with a Copy button. /project-scope folds the queue into a new context version
+     and rewrites the whole scope. Download (Export) always uses the current scope file.
+
+c) "Publish this as a GitHub project for my team: write a README."
+   - Done: README.md (written as a senior PM with 20+ years of experience; setup, enterprise
+     sign-in, workflow, options, playbook, reference, hygiene, troubleshooting).
+     The user edited README.md afterwards (2026-11-27 22:07).
+
+======================================================================
+3. CODE / FILE CHANGES MADE IN THIS SESSION
+======================================================================
+New:
+- .claude/pmkit/html/scope_engine.js
+    The single implementation of scope parsing, rendering, PM edits, status scoring and
+    report-data updates. Used by the browser page in both save modes, and loadable in Node
+    for tests. It contains no "<!--", "<script" or "</script" sequences, so it can be inlined
+    into the page safely.
+- README.md
+- SESSION_BACKUP_2026-11-30.txt (this file)
+
+Rewritten:
+- .claude/pmkit/html/scope_doc.html (the scope document page / editor)
+    * Save modes: 'folder' = file:// in Chrome/Edge, writes into the project folder after a
+      one-time folder prompt (the folder name must equal the project); 'server' = pm.py serve;
+      'readonly' = other browsers.
+    * ✎ Edit per section (Markdown, Preview, "my edit answers this question" ticks), answer
+      boxes for open questions, drafts kept in localStorage, Discard, conflict detection
+      (sha256 of the scope file) with "Reload from folder".
+    * Folder-mode Save writes, in this order: log/scope_versions/<P>_scope_v<N>.md →
+      scopes/<P>_scope.md → appends to scope_runs.jsonl, pm_input_pending.jsonl and
+      events.jsonl → refreshes the data blocks in the scope_status, evaluation, log, brief and
+      scope HTML pages.
+    * "Next step" bar while inputs are queued (/project-scope <P> + Copy), a warning in the
+      Export menu, and the command shown in the Save message.
+
+Changed:
+- .claude/pmkit/pm.py
+    * render_str(): inlines scope_engine.js; the JSON data block now escapes every "<" as <.
+    * scope_doc_state(): now sends the raw markdown + last_run (the page renders it itself).
+    * New commit_edit(): the server-mode Save (checks the base hash, base run, expected version
+      and status IDs; writes the scope, snapshots it, appends the records, rebuilds every
+      report).
+    * Removed the old Python-only md_to_html / split_scope / apply_answers code (its output was
+      verified identical to the JS port before removal).
+    * Docstring for 'serve' updated.
+- .claude/agents/context-curator.md: handles queue items kind=answer and kind=section-edit;
+  a section edit is stored as a verbatim "PM text" sub-block that is never shortened.
+- .claude/agents/scope-writer.md: uses a "PM text (verbatim)" block word for word.
+- .claude/skills/project-scope/SKILL.md: documents the browser editor, the section-edit queue
+  items, and refresh-before-download.
+- CLAUDE.md: commands table (scope editor row), rule 5 (section edits), pmkit line.
+
+Behavior notes:
+- Edits to "Drafting notes" are logged but NOT queued for the context.
+- Placeholder answers ("TBD", "To be updated") are accepted by the editor and counted as
+  answered there (that inflated the editor score to 99%). The scope-writer treats them as open.
+  OPEN OFFER: make the editor warn on or refuse placeholder answers.
+
+Tests run (all passed; artifacts in /tmp/pmtest, temporary):
+- JS vs Python: block rendering for the real scope (0 mismatches, 34 blocks); answer
+  insertion byte-identical; scoring identical.
+- Engine unit checks: section edits keep untouched segments byte-identical; covers; errors.
+- Headless Chrome over CDP, page opened as file:// with an in-memory folder: two consecutive
+  saves; all reports reopen with the new data; no console errors.
+- pm.py serve: save OK; stale page → 409; no token → 403.
+
+Backups (temporary /tmp, may be wiped on reboot):
+- /tmp/pmkit_backup_20261127024628: the pmkit, project-scope skill, CLAUDE.md and project
+  snapshot from before this session's changes.
+- /tmp/pmkit_backup_20261127: also present; not created by this session's backup step.
+
+======================================================================
+4. PROJECT STATE: DDoS_Mitigation_Outcome (as of 2026-11-30)
+======================================================================
+- Context: v3 (latest). Created 2026-11-27 by /project-scope from 62 saved editor answers:
+  37 real PM decisions (incl. "not applicable until productized"); 25 placeholders acknowledged
+  but kept OPEN (context §5 Q15).
+- Scope versions: v1 (initial), v2 (editor, 62 answers), v3 (scope-writer rewrite from
+  context v3), v4 (editor save by the PM on 2026-11-29: a header section edit).
+- Latest score: required 68% · overall 66% (Product Brief stage).
+  Required: 30 answered · 17 partial · 10 unanswered of 57.
+- PENDING: 1 queued input (kind=section-edit, HDR-1, header). It isn't in the context yet.
+  → Next step: /project-scope DDoS_Mitigation_Outcome (folds it into context v4 and rewrites
+    the scope), then refresh the scope page before downloading.
+- Open required items (from the v3 rewrite):
+  HDR-1.2 Aha epic, HDR-1.8 Engineering Manager, HDR-1.9 Program Manager
+  WHO-2.1–2.3 Customer Feedback / Pilot (no evidence at all)
+  WHO-1.1–1.4 Use Cases; WHO-4.1–4.3 Target User Persona
+  WHAT-8.1–8.2 Product Requirements (P1/P2 priorities on PR1–PR4 are proposed; need PM confirm)
+  WHAT-9.1–9.6 Compliance Requirements
+  Partial: WHY-2.1, WHY-5.3 (12/24/36-month adoption), HOW-1.1, HOW-2.1–2.2, WHEN-2.1
+- Flags raised by the rewrite (context §5):
+  Q14 unsourced PM figures (WHY-1.1 extortion/intrusion stats, which may not be about DDoS;
+      WHY-4.2 $50–100Mn / $500Mn / 10% churn; WHY-4.5 10% RISKTRACK)
+  Q16 customer-scope conflict: PM says "All Delivery & Compute customers"; sources limit it
+      to FF/ESSL, with Compute out of scope
+  WHEN-1.3 "Not applicable" conflicts with the later phases described in S5
+
+======================================================================
+5. OPEN ITEMS / OFFERS NOT YET ACTED ON
+======================================================================
+1. Run /project-scope DDoS_Mitigation_Outcome to fold the pending HDR-1 edit.
+2. Editor: warn on or refuse placeholder answers ("TBD", "To be updated").
+3. GitHub publishing: create .gitignore (exclude project folders, .claude/settings.local.json,
+   .DS_Store, __pycache__), git init, first commit of framework files only. The user wanted to
+   see the file list before any commit. Use a PRIVATE repo in the company org; the scope
+   template PDF and project folders contain internal material.
+4. Have the platform team check README section 5 (enterprise sign-in) against the company's
+   setup guide.
+
+======================================================================
+6. QUICK COMMAND REFERENCE
+======================================================================
+/project-init <P> · /project-research <P> [--all|--references|--market|--internet] [--force ["a.pdf"]] [--focus ".."] [--status]
+/project-scope <P> [--section Why|Who|What|How|When] · /project-evaluate <P> · /project-value <P> · /project-log <P> · /project-brief <P>
+python3 .claude/pmkit/pm.py check <P> | pm-queue <P> | serve <P> | build <P> all | questions
+Scope editor: open <P>/reports/<P>_scope.html in Chrome/Edge → ✎ Edit / answer → Save → /project-scope <P> → refresh → Export.

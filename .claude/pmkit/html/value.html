@@ -1,0 +1,43 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>__TITLE__</title><style>/*__BASE_CSS__*/
+.doc>summary{display:grid!important;grid-template-columns:12px 1fr 140px 110px 100px;gap:10px}
+.theme{border-left:3px solid var(--accent);padding:4px 10px;margin:6px 0}
+</style></head><body>
+<header class="top"><div class="title"><h1>💎 __TITLE__</h1><span class="meta" id="meta"></span><span class="spacer"></span>
+<select id="hist"></select><button id="exp">Expand all</button><button id="col">Collapse all</button><button id="theme">◐</button></div>
+<div class="controls"><input type="search" id="q" placeholder="Search documents, claims, metrics…"><div class="group" id="f-team"><label>Source team</label></div><div class="group" id="f-type"><label>Doc type</label></div></div>
+</header>
+<main><div class="cards" id="kpis"></div>
+<div class="panel"><h2>Overall summary</h2><div id="overall"></div></div>
+<div class="grid2"><div class="panel"><h2>Key themes</h2><div id="themes"></div></div><div class="panel"><h2>Consensus & disagreements</h2><div id="cons"></div></div></div>
+<div class="panel"><h2>Metrics reported</h2><div id="metrics"></div></div>
+<h2 style="font-size:15px">Documents</h2><div id="docs"></div></main>
+<script id="data" type="application/json">__DATA_JSON__</script>
+<script>
+(function(){
+const D=JSON.parse(document.getElementById('data').textContent),$=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const S={q:'',team:[],type:[],theme:localStorage.getItem('pmtheme')};
+const theme=()=>document.documentElement.setAttribute('data-theme',S.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'));
+$('theme').onclick=()=>{S.theme=document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark';localStorage.setItem('pmtheme',S.theme);theme()};theme();
+const docs=D.documents||[];$('meta').textContent=`${D.version} · generated ${(D.generated||'').replace('T',' ')}`;
+$('hist').innerHTML=(D.history||[]).map(f=>`<option value="${esc(f)}" ${f.includes('_'+D.version+'.')?'selected':''}>${esc(f.replace(/.*_value_/,'').replace('.html',''))}</option>`).reverse().join('');
+$('hist').onchange=e=>location.href=e.target.value;
+$('kpis').innerHTML=[['Documents',docs.length],['Teams',new Set(docs.map(d=>d.team)).size],['Claims',docs.reduce((a,d)=>a+(d.claims||[]).length,0)],['Metrics',(D.metrics||[]).length],['Version',D.version]]
+.map(([k,v])=>`<div class="card"><div class="k">${k}</div><div class="v">${esc(v)}</div></div>`).join('');
+$('overall').innerHTML=(D.overall_summary||[]).map(p=>`<p>${esc(p)}</p>`).join('')||'<span class="muted">—</span>';
+$('themes').innerHTML=(D.themes||[]).map(t=>`<div class="theme"><b>${esc(t.theme)}</b><div class="small">${esc(t.summary||'')}</div><div class="small muted">${(t.docs||[]).map(esc).join(' · ')}</div></div>`).join('')||'<span class="muted">—</span>';
+$('cons').innerHTML=`<h3>Consensus</h3><ul>${(D.consensus||[]).map(c=>'<li>'+esc(c)+'</li>').join('')||'<li class="muted">—</li>'}</ul><h3>Disagreements</h3><ul>${(D.disagreements||[]).map(c=>'<li>'+esc(c)+'</li>').join('')||'<li class="muted">—</li>'}</ul>`;
+$('metrics').innerHTML=(D.metrics||[]).length?'<table><tr><th>Metric</th><th>Value</th><th>Context</th><th>Source</th></tr>'+(D.metrics||[]).map(m=>`<tr><td>${esc(m.metric)}</td><td><b>${esc(m.value)}</b></td><td class="small">${esc(m.context||'')}</td><td class="small mono">${esc(m.source||'')}</td></tr>`).join('')+'</table>':'<span class="muted">No metrics reported.</span>';
+function chips(id,dim){const box=$(id),vals=[...new Set(docs.map(d=>d[dim]||'—'))].sort();vals.forEach(v=>{const c=document.createElement('span');c.className='chip';c.textContent=v;c.onclick=()=>{const a=S[dim],i=a.indexOf(v);i>=0?a.splice(i,1):a.push(v);c.classList.toggle('on');draw()};box.appendChild(c)})}
+chips('f-team','team');chips('f-type','type');$('q').oninput=e=>{S.q=e.target.value.toLowerCase();draw()};
+$('exp').onclick=()=>document.querySelectorAll('#docs details').forEach(d=>d.open=true);$('col').onclick=()=>document.querySelectorAll('#docs details').forEach(d=>d.open=false);
+const list=(t,a)=>a&&a.length?`<div class="lbl">${t}</div><ul>${a.map(x=>'<li>'+esc(typeof x==='string'?x:JSON.stringify(x))+'</li>').join('')}</ul>`:'';
+function draw(){const rows=docs.filter(d=>(!S.team.length||S.team.includes(d.team||'—'))&&(!S.type.length||S.type.includes(d.type||'—'))&&(!S.q||JSON.stringify(d).toLowerCase().includes(S.q)));
+$('docs').innerHTML=rows.map(d=>`<details class="box doc"><summary><b class="ellip">${esc(d.title||d.file)}</b><span class="badge">${esc(d.team||'—')}</span><span class="badge">${esc(d.type||'—')}</span><span class="small muted">${esc(d.date||'')}</span></summary>
+<div class="body" style="padding-left:26px"><div class="lbl">File</div><code>${esc(d.file)}</code> ${d.author?'· '+esc(d.author):''}<div class="lbl">Summary</div>${esc(d.summary||'')}
+${(d.claims||[]).length?'<div class="lbl">Key claims</div><table><tr><th>Claim</th><th>Evidence / metric</th></tr>'+d.claims.map(c=>`<tr><td>${esc(c.claim)}</td><td class="small">${esc(c.evidence||'')}</td></tr>`).join('')+'</table>':''}
+${list('Risks & caveats',d.risks)}${list('Asks / next steps',d.asks)}</div></details>`).join('')||'<div class="empty">No documents match.</div>'}
+draw();
+})();
+</script></body></html>

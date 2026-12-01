@@ -1,0 +1,128 @@
+# PROJECT CONTEXT: <Project>
+_Version: v<N> · Created: <YYYY-MM-DD HH:MM> by <command> · Based on: v<N-1 or none> · Research used: references v<n|–>, market v<n|–>, internet v<n|–>_
+<!--
+The project's single source of truth. /project-scope writes the scope ONLY from this file.
+Versioned: never edit an older version. Each update is saved as the next file (<Project>_context_v<N+1>.md).
+Built by the context-curator agent (auto-update after research), or by /project-init (v1).
+Every fact carries a source tag: [S#] references · [M#] market · [W#] internet · [PM] PM decision.
+-->
+
+## 1. Snapshot
+| Field | Value |
+|---|---|
+| Project folder | <Project> |
+| Product / Program name | |
+| One-line problem | |
+| Target customer / persona | |
+| Document stage | Product Brief / EC |
+| Document status | Draft / Final |
+| Target release | |
+| Aha epic(s) | |
+| Document owner | |
+| Product Manager | |
+| Product Architect | |
+| Engineering Manager | |
+| Program Manager | |
+| Known constraints | |
+
+## 2. Key facts (top 10, cited)
+- 
+
+## 3. PM decisions & clarifications
+<!-- [PM] YYYY-MM-DD: decision. These override conflicting sources. -->
+- 
+
+## 4. Scope evidence (by template section)
+<!-- One block per template section (IDs match the scope question index). Facts only, cited, with strength (Strong/Moderate/Weak).
+     Write "- No evidence yet." when nothing is known. The scope writer may only use what is written here. -->
+
+### WHY-1 · Why › Customer Problem [PB]
+- No evidence yet.
+
+### WHY-2 · Why › External Solution Concept [PB]
+- No evidence yet.
+
+### WHY-3 · Why › Value Proposition [PB]
+- No evidence yet.
+
+### WHY-4 · Why › Strategic Rationale [PB]
+- No evidence yet.
+
+### WHY-5 · Why › Market & Competitive Analysis [PB]
+- No evidence yet.
+
+### WHO-1 · Who › Use Cases [PB]
+- No evidence yet.
+
+### WHO-2 · Who › Customer Feedback (aka the Pilot) [PB]
+- No evidence yet.
+
+### WHO-3 · Who › Ideal Customer Profiles [PB]
+- No evidence yet.
+
+### WHO-4 · Who › Target User Persona [PB]
+- No evidence yet.
+
+### WHAT-1 · What › Ideal Customer Experience [EC]
+- No evidence yet.
+
+### WHAT-2 · What › Buying Criteria [EC]
+- No evidence yet.
+
+### WHAT-3 · What › Buyer's Journey [EC]
+- No evidence yet.
+
+### WHAT-4 · What › Services & Support [EC]
+- No evidence yet.
+
+### WHAT-5 · What › Internal Visibility [EC]
+- No evidence yet.
+
+### WHAT-6 · What › External Visibility [EC]
+- No evidence yet.
+
+### WHAT-7 · What › Interoperability [EC]
+- No evidence yet.
+
+### WHAT-8 · What › Product Requirements [PB]
+- No evidence yet.
+
+### WHAT-9 · What › Compliance Requirements [PB]
+- No evidence yet.
+
+### WHAT-10 · What › User Interaction & Design [EC]
+- No evidence yet.
+
+### WHAT-11 · What › SLA [EC]
+- No evidence yet.
+
+### WHAT-12 · What › Pricing [PB]
+- No evidence yet.
+
+### HOW-1 · How › Technical Feasibility [PB]
+- No evidence yet.
+
+### HOW-2 · How › Operational & Business KPIs (Success Metrics) [PB]
+- No evidence yet.
+
+### WHEN-1 · When › Timing Dependencies [PB]
+- No evidence yet.
+
+### WHEN-2 · When › Versioning [PB]
+- No evidence yet.
+
+### WHEN-3 · When › Questions [EC]
+- No evidence yet.
+
+### WHEN-4 · When › Not Doing [EC]
+- No evidence yet.
+
+## 5. Open questions & gaps
+- 
+
+## 6. Source inventory
+| Tag | Source | Type | One-line summary |
+|---|---|---|---|
+
+## 7. Change log
+- v<N> (<YYYY-MM-DD>): <what changed vs previous version>

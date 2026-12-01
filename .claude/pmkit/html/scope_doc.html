@@ -1,0 +1,258 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>__TITLE__</title><style>/*__BASE_CSS__*/
+.layout{display:grid;grid-template-columns:270px 1fr;gap:20px;padding:20px;max-width:1360px;margin:0 auto}
+nav.toc{position:sticky;top:120px;align-self:start;max-height:calc(100vh - 140px);overflow:auto;background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:10px 12px;font-size:13px}
+nav.toc .g{font-weight:700;margin:10px 0 4px;text-transform:uppercase;font-size:11px;color:var(--muted);letter-spacing:.04em}
+nav.toc a{display:flex;justify-content:space-between;gap:6px;padding:2px 4px;border-radius:4px;color:var(--text)}nav.toc a:hover{background:var(--chip);text-decoration:none}
+nav.toc a.ed span:first-child::after{content:" ✎";color:var(--accent)}
+.badge{font-size:11px;border-radius:10px;padding:0 7px;background:var(--chip);color:var(--muted);white-space:nowrap}.badge.open{background:var(--warn);color:#fff}.badge.done{background:var(--ok);color:#fff}
+.paper{background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:40px 56px;max-width:960px;font:15px/1.6 Georgia,"Times New Roman",serif}
+.paper h1{font:700 26px/1.25 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;margin:8px 0 18px}
+.paper h1.grp{font-size:22px;margin-top:38px;padding-bottom:6px;border-bottom:2px solid var(--accent)}
+.paper h2{font:600 18px/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;margin:28px 0 8px;display:flex;align-items:center;gap:8px}
+.paper h3,.paper h4{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.paper table{border-collapse:collapse;width:100%;margin:10px 0;font:13px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.paper th,.paper td{border:1px solid var(--border);padding:6px 8px;vertical-align:top;text-align:left}.paper th{background:var(--chip)}
+.paper blockquote{border-left:3px solid var(--border);margin:8px 0;padding:2px 12px;color:var(--muted)}
+.cite{color:var(--muted);font-size:.82em;white-space:nowrap}
+.marker{background:color-mix(in srgb,var(--warn) 14%,transparent);border-left:3px solid var(--warn);padding:6px 10px;font:13px -apple-system,sans-serif;border-radius:4px}
+.gaps-on .marker{display:none}
+section.notes{opacity:.75;border:1px dashed var(--border);padding:4px 14px;border-radius:6px;margin-top:24px}
+section.notes::before{content:"Drafting notes · excluded from Word export unless selected";font:11px -apple-system,sans-serif;color:var(--muted)}
+.edbtn{font:12px -apple-system,sans-serif;padding:1px 8px;margin-left:auto;opacity:.55}section:hover .edbtn{opacity:1}
+.edrow{display:flex;justify-content:flex-end}
+.editor{font:13px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;border:1px solid var(--accent);border-radius:6px;margin:8px 0;background:color-mix(in srgb,var(--accent) 5%,var(--panel))}
+.editor .et{display:flex;gap:8px;align-items:center;padding:6px 10px;border-bottom:1px solid var(--border);flex-wrap:wrap}.editor .et b{flex:1}
+.editor textarea.md{display:block;width:100%;min-height:180px;resize:vertical;border:0;border-bottom:1px solid var(--border);padding:10px 12px;font:13px/1.5 var(--mono);color:var(--text);background:var(--panel)}
+.editor .pv{padding:6px 14px;border-bottom:1px solid var(--border);font:15px/1.6 Georgia,serif;background:var(--panel)}
+.editor .cv{padding:6px 12px}.editor .cv label{display:flex;gap:6px;align-items:flex-start;margin:3px 0}.editor .cv code{font-weight:600}
+.editor .hint{padding:4px 12px 8px;color:var(--muted);font-size:12px}
+.warnline{background:color-mix(in srgb,var(--warn) 18%,transparent);padding:5px 12px;font-size:12px}
+.gap{font:13px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;border:1px solid var(--border);border-left:4px solid var(--warn);border-radius:6px;margin:12px 0 4px;background:color-mix(in srgb,var(--warn) 6%,var(--panel))}
+.gap>.gh{padding:6px 12px;font-weight:600;display:flex;gap:8px;align-items:center}
+.gq{padding:8px 12px;border-top:1px solid var(--border)}
+.gq .qh{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.gq code{font:12px var(--mono);font-weight:600}
+.st{font-size:11px;border-radius:10px;padding:0 7px;color:#fff}.st.unanswered{background:var(--fail)}.st.partial{background:var(--warn)}
+.req{font-size:11px;color:var(--accent);border:1px solid var(--accent);border-radius:10px;padding:0 6px}
+.gq .qt{margin:4px 0}.gq .nt{color:var(--muted);font-size:12px;margin-bottom:4px}
+.gq textarea{width:100%;min-height:56px;resize:vertical;font:13px/1.45 -apple-system,sans-serif;color:var(--text);background:var(--panel);border:1px solid var(--border);border-radius:6px;padding:6px 8px}
+.gq textarea.dirty{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 25%,transparent)}
+.gq textarea:disabled{opacity:.6;cursor:not-allowed}
+.banner{margin-top:8px;font-size:12px;padding:6px 10px;border-radius:6px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.banner.live{background:color-mix(in srgb,var(--ok) 14%,transparent)}.banner.next{background:color-mix(in srgb,var(--accent) 13%,transparent)}
+.xnote{margin-top:6px;padding:5px 8px;border-radius:6px;background:color-mix(in srgb,var(--warn) 16%,transparent);font-size:12px}.banner.ro{background:color-mix(in srgb,var(--warn) 16%,transparent)}
+.banner code{font:12px var(--mono);background:var(--chip);padding:1px 6px;border-radius:4px;user-select:all}.banner button{font-size:12px;padding:1px 8px}
+.savebar{position:fixed;left:0;right:0;bottom:0;background:var(--panel);border-top:1px solid var(--border);padding:10px 24px;display:none;gap:12px;align-items:center;justify-content:flex-end;z-index:9;box-shadow:0 -4px 12px rgba(0,0,0,.08)}
+.savebar.show{display:flex}.savebar .primary{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:600;padding:6px 16px}
+.toast{position:fixed;right:20px;bottom:70px;background:var(--text);color:var(--panel);padding:10px 14px;border-radius:8px;max-width:460px;z-index:10;display:none;font-size:13px}
+.toast button{margin-left:6px}
+.menu{position:relative}.menu .pop{display:none;position:absolute;right:0;top:110%;background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:10px 12px;width:270px;z-index:12;box-shadow:0 6px 18px rgba(0,0,0,.12);font-size:13px}
+.menu.open .pop{display:block}.pop label{display:flex;gap:6px;align-items:center;margin:4px 0}.pop button{width:100%;margin-top:6px}
+@media(max-width:900px){.layout{grid-template-columns:1fr}nav.toc{display:none}.paper{padding:24px}}
+@media print{header.top,nav.toc,.savebar,.toast,.gap,.edbtn,.edrow,.editor,section.notes{display:none!important}.layout{display:block;padding:0}.paper{border:0;padding:0;max-width:none}.gaps-on .marker{display:block}body{background:#fff}}
+</style></head><body>
+<header class="top"><div class="title"><h1>📄 __TITLE__</h1><span class="meta" id="meta"></span><span class="spacer"></span>
+<label class="small muted">Gaps</label><select id="gapmode"><option value="req">Required for stage</option><option value="all">All open questions</option><option value="off">Hide (reading view)</option></select>
+<div class="menu" id="expmenu"><button id="expbtn">Export ▾</button><div class="pop">
+<label><input type="checkbox" id="x-markers" checked> Include "Needs PM input" markers</label>
+<label><input type="checkbox" id="x-notes"> Include drafting notes</label>
+<button id="x-doc">Download Word (.doc)</button><button id="x-html">Download HTML</button><button id="x-print">Print / Save as PDF</button>
+<div class="small muted" style="margin-top:6px">Open the .doc in Word, then File › Save As › .docx.</div><div id="x-pending"></div></div></div>
+<button id="theme">◐</button></div>
+<div id="banner"></div></header>
+<div class="layout"><nav class="toc" id="toc"></nav><main><article class="paper gaps-on" id="doc"></article></main></div>
+<div class="savebar" id="savebar"><span id="savecount" class="small"></span><button id="discard">Discard all changes</button><button class="primary" id="save">Save</button></div>
+<div class="toast" id="toast"></div>
+<script id="data" type="application/json">__DATA_JSON__</script>
+<script>/*__SCOPE_ENGINE__*/</script>
+<script>
+(function(){
+const E=window.PMScope,$=id=>document.getElementById(id);
+let ST=JSON.parse($('data').textContent),VIEW={title:null,blocks:[]};
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// How Save works: 'server' = pm.py serve (http, token); 'folder' = file opened in Chrome/Edge, writes into the
+// project folder through the File System Access API; 'readonly' = any other browser.
+const MODE=(ST.live&&ST.live.token&&location.protocol.startsWith('http'))?'server':
+  (location.protocol==='file:'&&typeof window.showDirectoryPicker==='function')?'folder':'readonly';
+const EDIT=MODE!=='readonly',TOKEN=MODE==='server'?ST.live.token:null,P=ST.project;
+const PK='pmscopedoc:'+P,DK=PK+':drafts';
+const PREF=Object.assign({gap:'req',theme:null},JSON.parse(localStorage.getItem(PK)||'{}'));
+// drafts survive reloads: answers {qid:text}, edits {sectionKey:markdown}, orig {sectionKey:text when editing began}, covers {qid:true}
+let D=(()=>{const x=JSON.parse(localStorage.getItem(DK)||'{}');return x.answers||x.edits?Object.assign({answers:{},edits:{},orig:{},covers:{}},x):{answers:x,edits:{},orig:{},covers:{}}})();
+const preview=new Set();
+const saveP=()=>localStorage.setItem(PK,JSON.stringify(PREF)),saveD=()=>localStorage.setItem(DK,JSON.stringify(D));
+const theme=()=>document.documentElement.setAttribute('data-theme',PREF.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'));
+$('theme').onclick=()=>{PREF.theme=document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark';saveP();theme()};theme();
+$('gapmode').value=PREF.gap;$('gapmode').onchange=e=>{PREF.gap=e.target.value;saveP();render()};
+const toast=(m,ms)=>{const t=$('toast');t.innerHTML=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',ms||5000)};
+const rel=p=>MODE==='server'?'/'+p:(p.startsWith('reports/')?p.slice(8):'../'+p);
+const link=(p,label)=>`<a href="${esc(rel(p))}"${MODE==='server'?' target="_blank"':''}>${esc(label)}</a>`;
+const norm=t=>String(t||'').replace(/\r/g,'').replace(/^\s*\n/,'').trimEnd();
+function openQs(b){if(!b.open||PREF.gap==='off')return[];return b.open.filter(q=>PREF.gap==='all'||b.required)}
+const blockBy=k=>VIEW.blocks.find(b=>b.key===k);
+const isChanged=k=>{const b=blockBy(k);return !!b&&k in D.edits&&norm(D.edits[k])!==norm(k in D.orig?D.orig[k]:b.edit)};
+
+function gapCard(b){const qs=openQs(b);if(!qs.length)return'';
+ return `<div class="gap"><div class="gh">✍️ ${qs.length} open question${qs.length>1?'s':''} <span class="small muted">${EDIT?'type an answer, then Save':'read-only in this browser'}</span></div>`+qs.map(q=>`<div class="gq"><div class="qh"><code>${esc(q.id)}</code><span class="st ${esc(q.status)}">${esc(q.status)}</span>${b.required?'<span class="req">Required</span>':'<span class="small muted">EC stage</span>'}</div>
+ <div class="qt">${esc(q.text)}</div>${q.note?`<div class="nt">Why open: ${esc(q.note)}</div>`:''}
+ <textarea data-id="${esc(q.id)}" ${EDIT?'':'disabled'} placeholder="${EDIT?'Your answer (saved as [PM] input; also queued for the next context version)':'Read-only copy'}">${esc(D.answers[q.id]||'')}</textarea></div>`).join('')+'</div>'}
+function editor(b){const k=b.key,stale=k in D.orig&&norm(D.orig[k])!==norm(b.edit),pv=preview.has(k);
+ return `<div class="editor" data-key="${esc(k)}"><div class="et"><b>✎ Editing ${esc(b.name||'section')} <span class="small muted">(Markdown)</span></b>
+ <button data-act="preview">${pv?'Edit text':'Preview'}</button><button data-act="cancel">Cancel edit</button></div>
+ ${stale?'<div class="warnline">This section changed on disk since you started editing. Check your text before saving.</div>':''}
+ <textarea class="md" data-key="${esc(k)}" spellcheck="true" ${pv?'hidden':''}>${esc(D.edits[k])}</textarea>
+ ${pv?`<div class="pv">${E.mdToHtml(D.edits[k])}</div>`:''}
+ ${(b.open||[]).length?`<div class="cv"><div class="small muted">Does your edit answer any open question? Tick it to mark it answered (cited as [PM]):</div>`+b.open.map(q=>`<label><input type="checkbox" data-cover="${esc(q.id)}" ${D.covers[q.id]?'checked':''}> <span><code>${esc(q.id)}</code> ${esc(q.text)}</span></label>`).join('')+'</div>':''}
+ <div class="hint">"Needs PM input" markers are kept for you. Tag new facts with [PM] or a source tag such as [S2].</div></div>`}
+function body(b){return b.key in D.edits&&EDIT?editor(b):b.html}
+const edBtn=b=>EDIT&&!(b.key in D.edits)?`<button class="edbtn" data-act="edit" data-key="${esc(b.key)}" title="Edit this section">✎ Edit</button>`:'';
+
+function render(){
+ VIEW=E.blocks(ST.md||'',ST.last_run);
+ const s=ST.summary||{},q=ST.pending_pm_inputs||0;
+ $('meta').textContent=`${ST.scope_version?`Scope v${ST.scope_version}${ST.in_sync?'':' + unsaved file edits'}`:'Scope'} · context ${ST.context_version||'–'} · Required ${s.required_pct??'–'}% · Overall ${s.overall_pct??'–'}% · ${q} PM change${q===1?'':'s'} queued · generated ${String(ST.generated).replace('T',' ')}`;
+ const links=`${link(ST.links.status,'Open questions report')} · ${link(ST.links.evaluation,'Evaluation')} · ${link(ST.links.brief,'Brief')}`;
+ $('banner').innerHTML=MODE==='server'?`<div class="banner live">● <b>Live editor</b> (pm.py serve). Edit any section or answer open questions, then <b>Save</b>: it writes the next scope version, updates the status log and reports, and queues your changes for the next context version. ${links}</div>`
+  :MODE==='folder'?`<div class="banner live">✎ <b>Editable</b>. Click <b>✎ Edit</b> on a section or answer open questions, then <b>Save</b>. The first Save asks you to choose the <code>${esc(P)}</code> folder; Chrome then writes the next scope version, the status log and the reports there. <button id="reload" title="Load the latest scope from the project folder">↻ Reload from folder</button> ${links}</div>`
+  :`<div class="banner ro">Read-only in this browser. To edit and save, open this file in <b>Chrome or Edge</b>, or run <code>python3 .claude/pmkit/pm.py serve ${esc(P)}</code> in AKAM_Projects/. ${links}</div>`;
+ const cmd=`/project-scope ${P}`;
+ if(q&&ST.exists)$('banner').innerHTML+=`<div class="banner next">📝 <b>${q} saved change${q===1?' is':'s are'} not in the scope-writer's version yet.</b> To rewrite the scope with ${q===1?'it':'them'}, run <code>${esc(cmd)}</code> in Claude Code <button id="copycmd">Copy command</button>. It folds your changes into a new context version and rewrites the whole scope. Then refresh this page; Download will export the rewritten scope.</div>`;
+ $('x-pending').innerHTML=q?`<div class="xnote">⚠️ This download has your saved edits as you wrote them, but not the scope-writer's rewrite. For the rewritten version, run <code>${esc(cmd)}</code> first, then refresh this page.</div>`:'';
+ if($('copycmd'))$('copycmd').onclick=()=>copyText(cmd);
+ if($('reload'))$('reload').onclick=()=>reloadFromFolder().catch(e=>toast(e.name==='AbortError'?'Cancelled.':'Reload failed: '+esc(e.message),8000));
+ if(!ST.exists){$('doc').innerHTML='<p class="muted">No scope yet. Run /project-scope first.</p>';$('toc').innerHTML='';return}
+ let h=`<h1>${esc(VIEW.title||P+' scope')}</h1>`,t='';
+ VIEW.blocks.forEach((b,i)=>{const sid='b'+i,n=openQs(b).length,ed=b.key in D.edits?' ed':'',badge=b.pct==null?'':`<span class="badge ${b.pct===100?'done':(n?'open':'')}">${b.pct}%${n?' · '+n+' open':''}</span>`;
+  if(b.kind==='group'){h+=`<h1 class="grp" id="${sid}">${esc(b.name)}</h1>`;t+=`<div class="g">${esc(b.name)}</div>`;return}
+  if(b.kind==='header'){h+=`<section id="${sid}" data-kind="header"><div class="edrow">${edBtn(b)}</div>${body(b)}${gapCard(b)}</section>`;t+=`<a class="${ed}" href="#${sid}"><span>Document header</span>${badge}</a>`;return}
+  if(b.kind==='notes'){h+=`<section id="${sid}" class="notes" data-kind="notes"><h2>${esc(b.name)} ${edBtn(b)}</h2>${body(b)}</section>`;return}
+  if(b.kind==='section'){h+=`<section id="${sid}" data-kind="section"><h2>${esc(b.name)} ${badge} ${edBtn(b)}</h2>${body(b)}${gapCard(b)}</section>`;t+=`<a class="${ed}" href="#${sid}"><span>${esc(b.name)}</span>${badge}</a>`;return}
+  h+=`<section id="${sid}" data-kind="extra">${b.name?`<h2>${esc(b.name)} ${edBtn(b)}</h2>`:`<div class="edrow">${edBtn(b)}</div>`}${body(b)}</section>`});
+ $('doc').innerHTML=h;$('toc').innerHTML=t;$('doc').classList.toggle('gaps-on',PREF.gap!=='off');
+ document.querySelectorAll('textarea[data-id]').forEach(ta=>{ta.classList.toggle('dirty',!!ta.value.trim());ta.oninput=()=>{const v=ta.value;if(v.trim())D.answers[ta.dataset.id]=v;else delete D.answers[ta.dataset.id];ta.classList.toggle('dirty',!!v.trim());saveD();bar()}});
+ document.querySelectorAll('textarea.md').forEach(ta=>{const fit=()=>{ta.style.height='auto';ta.style.height=Math.max(180,ta.scrollHeight+4)+'px'};fit();ta.oninput=()=>{D.edits[ta.dataset.key]=ta.value;saveD();fit();bar()}});
+ document.querySelectorAll('input[data-cover]').forEach(cb=>{cb.onchange=()=>{if(cb.checked)D.covers[cb.dataset.cover]=true;else delete D.covers[cb.dataset.cover];saveD();bar()}});
+ bar()}
+
+$('doc').addEventListener('click',e=>{const btn=e.target.closest('button[data-act]');if(!btn)return;
+ const k=btn.dataset.key||btn.closest('.editor').dataset.key,b=blockBy(k);if(!b)return;
+ if(btn.dataset.act==='edit'){D.edits[k]=b.edit;D.orig[k]=b.edit;saveD();render();const ta=document.querySelector(`textarea.md[data-key="${CSS.escape(k)}"]`);if(ta){ta.focus();ta.scrollIntoView({block:'center'})}}
+ else if(btn.dataset.act==='cancel'){if(isChanged(k)&&!confirm('Discard your edits to this section?'))return;dropEdit(k);saveD();render()}
+ else if(btn.dataset.act==='preview'){preview.has(k)?preview.delete(k):preview.add(k);render()}});
+function dropEdit(k){const b=blockBy(k);delete D.edits[k];delete D.orig[k];preview.delete(k);(b&&b.open||[]).forEach(q=>delete D.covers[q.id])}
+
+function bar(){const open=new Set();VIEW.blocks.forEach(b=>(b.open||[]).forEach(q=>open.add(q.id)));
+ Object.keys(D.answers).forEach(k=>{if(!open.has(k)||!String(D.answers[k]).trim())delete D.answers[k]});
+ Object.keys(D.edits).forEach(k=>{if(!blockBy(k))dropEdit(k)});
+ Object.keys(D.covers).forEach(k=>{const b=VIEW.blocks.find(x=>(x.open||[]).some(q=>q.id===k));if(!b||!(b.key in D.edits))delete D.covers[k]});saveD();
+ const na=Object.keys(D.answers).length,ne=Object.keys(D.edits).filter(isChanged).length,nc=Object.keys(D.covers).length,no=Object.keys(D.edits).length;
+ const parts=[na&&`${na} answer${na>1?'s':''}`,ne&&`${ne} section edit${ne>1?'s':''}`,nc&&`${nc} marked answered`].filter(Boolean);
+ $('savebar').classList.toggle('show',EDIT&&(na+no)>0);
+ $('save').disabled=!(na||ne);
+ $('savecount').textContent=parts.length?`${parts.join(' · ')} ready · Save creates scope v${(ST.scope_version||0)+1}`:'No changes yet. Edit the text, then Save.'}
+$('discard').onclick=()=>{if(confirm('Discard all unsaved answers and section edits?')){D={answers:{},edits:{},orig:{},covers:{}};preview.clear();saveD();render()}};
+
+// ---------------------------------------------------------------- Save
+async function copyText(t){try{await navigator.clipboard.writeText(t);toast('Copied: <code>'+esc(t)+'</code>. Paste it into Claude Code.')}catch(e){prompt('Copy this command into Claude Code:',t)}}
+function conflictError(msg){const e=new Error(msg);e.conflict=true;return e}
+$('save').onclick=async()=>{
+ const changes={answers:Object.assign({},D.answers),edits:{},covers:Object.assign({},D.covers)};
+ Object.keys(D.edits).forEach(k=>{if(isChanged(k))changes.edits[k]=D.edits[k]});
+ if(!Object.keys(changes.answers).length&&!Object.keys(changes.edits).length)return toast('Nothing changed yet.');
+ const btn=$('save');btn.disabled=true;btn.textContent='Saving…';
+ try{const r=MODE==='server'?await serverSave(changes):await folderSave(changes);
+  Object.keys(changes.answers).forEach(k=>delete D.answers[k]);Object.keys(D.edits).forEach(k=>{delete D.edits[k];delete D.orig[k]});D.covers={};preview.clear();saveD();
+  ST=r.state;render();
+  const o=r.out;setTimeout(()=>{const b=$('copycmd2');if(b)b.onclick=()=>copyText('/project-scope '+P)},50);toast(`Saved <b>scope v${ST.scope_version}</b>: ${o.answered.length} answer(s), ${o.edited.length} section edit(s)${o.covered.length?`, ${o.covered.length} marked answered`:''}. Required now ${o.rec.summary.required_pct}%. <br><br><b>Next:</b> run <code>/project-scope ${esc(P)}</code> in Claude Code to rewrite the scope with your changes. <button id="copycmd2">Copy command</button>`+
+   (r.warn&&r.warn.length?`<br><br>⚠️ Saved, but some reports weren't refreshed: ${r.warn.map(esc).join('; ')}. Run <code>pm.py build ${esc(P)} all</code>.`:''),r.warn&&r.warn.length?20000:12000)}
+ catch(e){
+  if(e.name==='AbortError')toast('Save cancelled. Your changes are kept.');
+  else if(e.conflict){toast(esc(e.message)+' <button id="rl">Reload now</button>',15000);setTimeout(()=>{const b=$('rl');if(b)b.onclick=()=>(MODE==='server'?refresh():reloadFromFolder()).catch(x=>toast('Reload failed: '+esc(x.message)))},50)}
+  else toast('Save failed: '+esc(e.message)+'. Your changes are kept.',10000)}
+ finally{btn.textContent='Save';bar()}};
+
+async function serverSave(changes){
+ const version=(ST.scope_version||0)+1,out=E.buildSave({project:P,md:ST.md,lastRun:ST.last_run,changes,version});
+ let r;try{r=await fetch('/api/save',{method:'POST',headers:{'Content-Type':'application/json','X-PM-Token':TOKEN},
+  body:JSON.stringify({base_hash:ST.hash,version,scope_md:out.text,run:out.rec,pending:out.pending,events:out.events})})}
+ catch(e){throw new Error(`the editor server is not reachable. Restart it with pm.py serve ${P}`)}
+ const j=await r.json().catch(()=>({}));
+ if(r.status===409)throw conflictError(j.error||'The scope changed since this page loaded.');
+ if(!r.ok||!j.ok)throw new Error(j.error||('HTTP '+r.status));
+ return {state:j.state,out}}
+async function refresh(){const r=await fetch('/api/state',{cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);ST=await r.json();render();toast('Reloaded the latest scope. Your unsaved changes are kept.')}
+
+// ---------------------------------------------------------------- folder mode (File System Access API)
+const sha=async t=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)))].map(x=>x.toString(16).padStart(2,'0')).join('');
+const lf=t=>t.replace(/\r\n?/g,'\n');
+function idb(){return new Promise((res,rej)=>{const r=indexedDB.open('pmscope',1);r.onupgradeneeded=()=>r.result.createObjectStore('dirs');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+async function idbGet(k){const db=await idb();return new Promise((res,rej)=>{const q=db.transaction('dirs').objectStore('dirs').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})}
+async function idbSet(k,v){const db=await idb();return new Promise((res,rej)=>{const tx=db.transaction('dirs','readwrite');tx.objectStore('dirs').put(v,k);tx.oncomplete=()=>res();tx.onerror=()=>rej(tx.error)})}
+async function subdir(dir,parts,create){for(const p of parts)dir=await dir.getDirectoryHandle(p,{create});return dir}
+async function fileH(dir,path,create){const parts=path.split('/'),name=parts.pop();return (await subdir(dir,parts,create)).getFileHandle(name,{create})}
+async function readText(dir,path,optional){try{return lf(await (await (await fileH(dir,path,false)).getFile()).text())}catch(e){if(optional&&e.name==='NotFoundError')return '';throw e}}
+async function writeText(dir,path,text){const w=await (await fileH(dir,path,true)).createWritable();await w.write(text);await w.close()}
+async function appendText(dir,path,text){if(!text)return;const fh=await fileH(dir,path,true),f=await fh.getFile(),old=f.size?await f.text():'';
+ const w=await fh.createWritable({keepExistingData:true});await w.write({type:'write',position:f.size,data:(old&&!old.endsWith('\n')?'\n':'')+text});await w.close()}
+async function checkDir(h){
+ if(h.name!==P)throw new Error(`choose the project folder named "${P}" (the one that contains scopes/ and log/). You chose "${h.name}"`);
+ try{await fileH(h,`scopes/${P}_scope.md`,false)}catch(e){throw new Error(`"${h.name}" has no scopes/${P}_scope.md. Choose the project folder`)}}
+async function getDir(){
+ let h=null;try{h=await idbGet(P)}catch(e){}
+ if(h){try{let p=await h.queryPermission({mode:'readwrite'});if(p!=='granted')p=await h.requestPermission({mode:'readwrite'});if(p==='granted'){await checkDir(h);return h}}catch(e){/* stale or moved folder: ask again */}}
+ toast(`Choose the project folder <b>${esc(P)}</b> (inside AKAM_Projects) and allow editing.`,8000);
+ h=await window.showDirectoryPicker({id:'pmscope',mode:'readwrite'});
+ await checkDir(h);try{await idbSet(P,h)}catch(e){}return h}
+async function latestVersion(dir){let n=0,file=null;const rx=new RegExp('^'+P.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'_scope_v(\\d+)\\.md$');
+ try{const d=await subdir(dir,['log','scope_versions'],false);for await(const [name] of d.entries()){const m=rx.exec(name);if(m&&+m[1]>n){n=+m[1];file=name}}}catch(e){if(e.name!=='NotFoundError')throw e}
+ return {n,text:file?await readText(dir,'log/scope_versions/'+file):null}}
+async function readRuns(dir){return E.parseJsonl(await readText(dir,'log/scope_runs.jsonl',true)).map(E.scoreRun)}
+async function stateFromFolder(dir){
+ const md=await readText(dir,`scopes/${P}_scope.md`),runs=await readRuns(dir),v=await latestVersion(dir);
+ const pending=E.parseJsonl(await readText(dir,'log/pm_input_pending.jsonl',true)).length;
+ return E.docState({project:P,md,hash:await sha(md),version:v.n,inSync:v.text===md,runs,pending})}
+async function reloadFromFolder(){const dir=await getDir();ST=await stateFromFolder(dir);render();toast('Loaded the latest scope from the folder. Your unsaved changes are kept.')}
+async function patchReport(dir,path,fn,warn){
+ try{const html=await readText(dir,path);const d=E.readData(html);if(!d)throw new Error('no data block');await writeText(dir,path,E.writeData(html,fn(d)||d))}
+ catch(e){warn.push(`${path} (${e.name==='NotFoundError'?'not found':e.message})`)}}
+async function folderSave(changes){
+ const dir=await getDir(),scopeRel=`scopes/${P}_scope.md`;
+ const md=await readText(dir,scopeRel);
+ if(await sha(md)!==ST.hash)throw conflictError('The scope file changed since this page loaded (for example, /project-scope ran).');
+ const runs=await readRuns(dir);if(!runs.length)throw new Error('no scope run recorded yet. Run /project-scope first');
+ const last=runs[runs.length-1];if(ST.run&&last.run!==ST.run)throw conflictError('The scope status changed since this page loaded.');
+ const version=(await latestVersion(dir)).n+1;
+ const out=E.buildSave({project:P,md,lastRun:last,changes,version});
+ // order: snapshot first, then the live scope, then the logs, so a failure never leaves an unversioned scope
+ await writeText(dir,`log/scope_versions/${P}_scope_v${version}.md`,out.text);
+ await writeText(dir,scopeRel,out.text);
+ await appendText(dir,'log/scope_runs.jsonl',JSON.stringify(out.rec)+'\n');
+ await appendText(dir,'log/pm_input_pending.jsonl',out.pending.map(x=>JSON.stringify(x)+'\n').join(''));
+ await appendText(dir,'log/events.jsonl',out.events.map(x=>JSON.stringify(x)+'\n').join(''));
+ // refresh the reports by replacing their embedded data (same templates, new numbers)
+ const allRuns=runs.concat([out.rec]),events=E.parseJsonl(await readText(dir,'log/events.jsonl',true));
+ const pending=E.parseJsonl(await readText(dir,'log/pm_input_pending.jsonl',true)).length,gen=E.nowIso(),warn=[];
+ const state=E.docState({project:P,md:out.text,hash:await sha(out.text),version,inSync:true,runs:allRuns,pending});
+ await patchReport(dir,`reports/${P}_scope_status.html`,d=>Object.assign(d,{generated:gen,runs:allRuns}),warn);
+ await patchReport(dir,`reports/${P}_evaluation.html`,d=>Object.assign(d,{generated:gen,runs:E.evaluationRuns(allRuns)}),warn);
+ await patchReport(dir,`log/${P}_log.html`,d=>Object.assign(d,{generated:gen,events}),warn);
+ await patchReport(dir,`${P}_brief.html`,d=>{d.generated=gen;d.scope=Object.assign(d.scope||{},{exists:true,summary:out.rec.summary,runs:allRuns.length,version,pending_pm_inputs:pending});
+  d.log=Object.assign(d.log||{},{count:events.length,recent:events.slice(-12).reverse()});return d},warn);
+ await patchReport(dir,`reports/${P}_scope.html`,()=>state,warn);
+ return {state,out,warn}}
+
+// ---------------------------------------------------------------- export
+$('expbtn').onclick=e=>{e.stopPropagation();$('expmenu').classList.toggle('open')};document.addEventListener('click',e=>{if(!$('expmenu').contains(e.target))$('expmenu').classList.remove('open')});
+function exportBody(){const m=$('x-markers').checked,n=$('x-notes').checked;let h=`<h1>${esc(VIEW.title||P)}</h1>`;
+ VIEW.blocks.forEach(b=>{if(b.kind==='group'){h+=`<h1>${esc(b.name)}</h1>`;return}if(b.kind==='notes'&&!n)return;
+  let x=b.html||'';if(!m)x=x.replace(/<p class="marker"[\s\S]*?<\/p>/g,'');
+  h+=(b.kind==='section'||b.kind==='notes'||(b.kind==='extra'&&b.name)?`<h2>${esc(b.name)}</h2>`:'')+x});return h}
+const XCSS='body{font-family:Calibri,Arial,sans-serif;font-size:11pt;line-height:1.4}h1{font-size:18pt;color:#1f3864;margin:18pt 0 6pt}h2{font-size:14pt;color:#2f5496;margin:14pt 0 4pt}table{border-collapse:collapse;width:100%}th,td{border:1px solid #999;padding:4pt 6pt;vertical-align:top;font-size:10pt}th{background:#e7ecf5}.marker{background:#fff4ce;border-left:3pt solid #c09000;padding:4pt 8pt}.cite{color:#666;font-size:9pt}blockquote{color:#555;border-left:2pt solid #ccc;padding-left:8pt}';
+function dl(name,type,content){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([content],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
+const fname=ext=>`${P}_scope${ST.scope_version?'_v'+ST.scope_version:''}.${ext}`;
+$('x-doc').onclick=()=>dl(fname('doc'),'application/msword',`<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><title>${esc(VIEW.title||P)}</title><!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom></w:WordDocument></xml><![endif]--><style>@page{size:8.5in 11in;margin:1in}${XCSS}</style></head><body>${exportBody()}</body></html>`);
+$('x-html').onclick=()=>dl(fname('html'),'text/html',`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(VIEW.title||P)}</title><style>${XCSS}body{max-width:900px;margin:30px auto}</style></head><body>${exportBody()}</body></html>`);
+$('x-print').onclick=()=>{$('expmenu').classList.remove('open');window.print()};
+render();
+})();
+</script></body></html>

@@ -1,0 +1,73 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>__TITLE__</title><style>/*__BASE_CSS__*/
+.ev>summary{display:grid!important;grid-template-columns:12px 150px 150px 96px 64px 120px 1fr;gap:10px}
+.ts{font-family:var(--mono);font-size:12px;color:var(--muted);white-space:nowrap}
+.skillcard{cursor:pointer}.skillcard.on{outline:2px solid var(--accent)}
+.days{display:flex;align-items:flex-end;gap:3px;height:70px;padding-top:6px}.days div{flex:1;min-width:6px;background:var(--accent);border-radius:3px 3px 0 0;opacity:.8;position:relative}
+.days div:hover{opacity:1}.days div.fail{background:var(--fail)}
+@media(max-width:860px){.ev>summary{grid-template-columns:12px 1fr!important}.ev>summary>:not(.sum):not(:first-child){display:none}}
+</style></head><body>
+<header class="top"><div class="title"><h1>🧾 __TITLE__</h1><span class="meta" id="meta"></span><span class="spacer"></span>
+<button id="exp">Expand all</button><button id="col">Collapse all</button><button id="theme">◐</button></div>
+<div class="controls"><input type="search" id="q" placeholder="Search summaries, details, files…">
+<div class="group"><label>Group</label><select id="groupBy"><option value="run">By run</option><option value="day">By day</option><option value="skill">By skill</option><option value="none">None</option></select>
+<select id="sort"><option value="desc">Newest first</option><option value="asc">Oldest first</option></select></div>
+<div class="group"><label>From</label><input type="date" id="from"><label>To</label><input type="date" id="to"></div><button id="reset">Reset</button></div>
+<div class="controls"><div class="group" id="f-skill"><label>Skill</label></div><div class="group" id="f-step"><label>Step</label></div></div>
+<div class="controls"><div class="group" id="f-type"><label>Type</label></div><div class="group" id="f-status"><label>Status</label></div><div class="group" id="f-actor"><label>Actor</label></div></div>
+</header>
+<main>
+<div class="cards" id="kpis"></div>
+<div class="panel"><h2>Skills</h2><div class="cards" id="skills" style="margin:0"></div></div>
+<div class="panel"><h2>Activity by day <span class="muted small">(red = days with failures)</span></h2><div class="days" id="days"></div><div class="muted small" id="dayLbl"></div></div>
+<div class="muted small" id="stats" style="margin:6px 0 10px"></div><div id="list"></div>
+</main>
+<script id="data" type="application/json">__DATA_JSON__</script>
+<script>
+(function(){
+const D=JSON.parse(document.getElementById('data').textContent),$=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KEY='pmlog:'+D.project,DIMS=['skill','step','type','status','actor'];
+const ev=(D.events||[]).map((e,i)=>Object.assign({_i:i,details:[],files:[],step:e.skill},e));
+const S=Object.assign({q:'',groupBy:'run',sort:'desc',from:'',to:'',skill:[],step:[],type:[],status:[],actor:[],theme:null},JSON.parse(localStorage.getItem(KEY)||'{}'));
+const save=()=>localStorage.setItem(KEY,JSON.stringify(S));
+const theme=()=>document.documentElement.setAttribute('data-theme',S.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'));
+$('theme').onclick=()=>{S.theme=document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark';save();theme()};theme();
+const runs=new Set(ev.map(e=>e.run)),fails=ev.filter(e=>e.status==='fail').length,last=ev.length?ev.reduce((a,b)=>a.ts>b.ts?a:b):null;
+$('meta').textContent=`generated ${D.generated.replace('T',' ')}`;
+$('kpis').innerHTML=[['Events',ev.length,''],['Runs',runs.size,''],['Failures',fails,fails?'needs attention':'none'],['Warnings',ev.filter(e=>e.status==='warn').length,''],['Last activity',last?last.ts.slice(0,10):'—',last?last.ts.slice(11)+' · '+esc(last.skill):'']]
+ .map(([k,v,s])=>`<div class="card"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`).join('');
+// skill cards
+const bySkill={};ev.forEach(e=>{const s=bySkill[e.skill]=bySkill[e.skill]||{n:0,runs:new Set(),last:null,fail:0};s.n++;s.runs.add(e.run);if(e.status==='fail')s.fail++;if(!s.last||e.ts>s.last.ts)s.last=e});
+function skillCards(){$('skills').innerHTML=Object.keys(bySkill).sort().map(k=>{const s=bySkill[k];return `<div class="card skillcard ${S.skill.includes(k)?'on':''}" data-s="${esc(k)}"><div class="k">${esc(k)}</div><div class="v">${s.runs.size} <span class="small muted">runs</span></div><div class="s">${s.n} events · ${s.fail?'<span class="st fail">'+s.fail+' fail</span>':'<span class="st ok">no failures</span>'}<br>last: ${esc(s.last.ts.replace('T',' '))} · <span class="st ${esc(s.last.status)}">${esc(s.last.status)}</span></div></div>`}).join('')||'<div class="muted">No skills have run yet.</div>';
+document.querySelectorAll('.skillcard').forEach(c=>c.onclick=()=>{const k=c.dataset.s,i=S.skill.indexOf(k);i>=0?S.skill.splice(i,1):S.skill.push(k);save();chips();skillCards();render()})}
+// days chart
+const byDay={};ev.forEach(e=>{const d=e.ts.slice(0,10);byDay[d]=byDay[d]||{n:0,f:0};byDay[d].n++;if(e.status==='fail')byDay[d].f++});
+const days=Object.keys(byDay).sort(),mx=Math.max(1,...days.map(d=>byDay[d].n));
+$('days').innerHTML=days.map(d=>`<div class="${byDay[d].f?'fail':''}" style="height:${Math.max(6,70*byDay[d].n/mx)}px" title="${d}: ${byDay[d].n} events${byDay[d].f?', '+byDay[d].f+' failures':''}"></div>`).join('');
+$('dayLbl').textContent=days.length?`${days[0]} → ${days[days.length-1]}`:'';
+function chips(){DIMS.forEach(dim=>{const box=$('f-'+dim);box.querySelectorAll('.chip').forEach(c=>c.remove());const cnt={};ev.forEach(e=>{const v=e[dim]||'—';cnt[v]=(cnt[v]||0)+1});
+Object.keys(cnt).sort().forEach(v=>{const c=document.createElement('span');c.className='chip'+(S[dim].includes(v)?' on':'');c.innerHTML=`${esc(v)}<span class="n">${cnt[v]}</span>`;
+c.onclick=()=>{const a=S[dim],i=a.indexOf(v);i>=0?a.splice(i,1):a.push(v);save();chips();skillCards();render()};box.appendChild(c)})})}
+['q','groupBy','sort','from','to'].forEach(id=>{$(id).value=S[id];$(id)[id==='q'?'oninput':'onchange']=e=>{S[id]=e.target.value;save();render()}});
+$('reset').onclick=()=>{Object.assign(S,{q:'',from:'',to:'',skill:[],step:[],type:[],status:[],actor:[]});['q','from','to'].forEach(i=>$(i).value='');save();chips();skillCards();render()};
+$('exp').onclick=()=>document.querySelectorAll('#list details').forEach(d=>d.open=true);$('col').onclick=()=>document.querySelectorAll('#list details').forEach(d=>d.open=false);
+const ok=e=>{for(const d of DIMS)if(S[d].length&&!S[d].includes(e[d]||'—'))return false;const day=e.ts.slice(0,10);if(S.from&&day<S.from)return false;if(S.to&&day>S.to)return false;
+ if(S.q){const h=[e.summary,e.skill,e.step,e.type,e.actor,e.run,...e.details,...e.files].join(' ').toLowerCase();if(!S.q.toLowerCase().split(/\s+/).filter(Boolean).every(t=>h.includes(t)))return false}return true};
+const hl=s=>{let o=esc(s);if(!S.q)return o;S.q.split(/\s+/).filter(Boolean).forEach(t=>{o=o.replace(new RegExp('('+t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')','gi'),'<mark>$1</mark>')});return o};
+const counts=l=>{const c={};l.forEach(e=>c[e.status]=(c[e.status]||0)+1);return Object.entries(c).map(([k,v])=>`<span class="st ${esc(k)}">${esc(k)} ${v}</span>`).join(' · ')};
+const line=e=>`<details class="line ev"><summary><span class="ts">${esc(e.ts.replace('T',' '))}</span><span class="badge ellip" title="${esc(e.step)}">${esc(e.step)}</span><span class="badge">${esc(e.type)}</span><span class="st ${esc(e.status)}">${esc(e.status)}</span><span class="muted small ellip">${esc(e.actor)}</span><span class="sum ellip" title="${esc(e.summary)}">${hl(e.summary)}</span></summary>
+<div class="body">${e.details.length?'<div class="lbl">Details</div><ul>'+e.details.map(d=>'<li>'+hl(d)+'</li>').join('')+'</ul>':''}${e.files.length?'<div class="lbl">Files</div><ul class="mono">'+e.files.map(f=>'<li>'+hl(f)+'</li>').join('')+'</ul>':''}
+<div class="lbl">Run</div><code>${esc(e.run)}</code> · skill <code>${esc(e.skill)}</code></div></details>`;
+function render(){const dir=S.sort==='asc'?1:-1;const rows=ev.filter(ok).sort((a,b)=>(a.ts<b.ts?-1:a.ts>b.ts?1:a._i-b._i)*dir);
+$('stats').innerHTML=`Showing <b>${rows.length}</b> of ${ev.length} events`+(rows.length?' · '+counts(rows):'');
+if(!rows.length){$('list').innerHTML=`<div class="empty">${ev.length?'No events match the filters.':'No activity logged yet.'}</div>`;return}
+if(S.groupBy==='none'){$('list').innerHTML=`<details class="box" open><summary><b>All events</b></summary><div class="inner">${rows.map(line).join('')}</div></details>`;return}
+const key={run:e=>e.run,day:e=>e.ts.slice(0,10),skill:e=>e.skill}[S.groupBy],g=new Map();rows.forEach(e=>{const k=key(e);if(!g.has(k))g.set(k,[]);g.get(k).push(e)});
+let h='',first=true;for(const[k,l]of g){const t=l.map(e=>e.ts).sort(),sk=[...new Set(l.map(e=>e.skill))].join(', ');
+const title=S.groupBy==='run'?sk:k,sub=S.groupBy==='run'?`${esc(k)} · ${t[0].replace('T',' ')} → ${t[t.length-1].slice(11)}`:`${S.groupBy==='day'?sk:''}`;
+h+=`<details class="box" ${first?'open':''}><summary><b>${esc(title)}</b><span class="muted small">${sub} · ${l.length} events</span><span class="small">${counts(l)}</span></summary><div class="inner">${l.map(line).join('')}</div></details>`;first=false}
+$('list').innerHTML=h}
+chips();skillCards();render();
+})();
+</script></body></html>
