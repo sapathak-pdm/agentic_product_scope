@@ -1,6 +1,6 @@
 ---
 name: research-rules
-description: Rulebook for versioned research outputs. Covers source tags, evidence strength, cumulative versioning, the three output formats (references, market, internet), and the "Findings by scope section" block that the context-curator merges into the next context version. Loaded by research-reader, market-researcher, internet-researcher and context-curator.
+description: Rulebook for versioned research outputs. Covers source tags, evidence strength, cumulative versioning, the three output formats (references, market, internet), and the "Findings by document section" block that the context-curator merges into the next context version. Loaded by research-reader, market-researcher, internet-researcher and context-curator.
 user-invocable: false
 ---
 
@@ -39,17 +39,17 @@ _Version: v<N> · <YYYY-MM-DD> · Previous: v<N-1|none> · Added: <n> sources ·
 ## 8. Conflicts
 ## 9. Open questions & gaps
 ## 10. Source index        | Tag | Title | Type | Location (path/URL) | Date | Notes |
-## 11. Findings by scope section   ← required; the context-curator merges this
+## 11. Findings by document section   ← required; the context-curator merges this
 ```
 **Mode sections**
 - **References:** 2 Problem signals · 3 Customer/user evidence · 4 Market & competitor notes (internal) · 5 Technical constraints & dependencies · 6 Metrics & data points (table) · 7 Decisions & non-goals
 - **Market:** 2 Competitor landscape (table: competitor, offering, approach, pricing model, source) · 3 Market size & adoption signals · 4 Pricing & packaging benchmarks · 5 Buying criteria & analyst view · 6 Positioning white space (`Inference:`) · 7 Market risks
 - **Internet:** 2 Trends & threat landscape · 3 Notable incidents & case studies · 4 Thought leadership & narratives · 5 Customer/community sentiment · 6 Content & blog angles (5–8, each cited) · 7 Emerging risks
 
-## 11. Findings by scope section (required)
-Map findings to the template's section IDs. These are the IDs the context file and `/project-scope` use; get them from the `### <ID> ·` headings in the context file's §4. Include only sections where you have evidence.
+## 11. Findings by document section (required)
+Map findings to the section IDs of the project's template (scope, idea or outcome). These are the IDs the context file and `/project-scope` use; get them from the `### <ID> ·` headings in the context file's §4 (`pm.py questions <Project> --json` lists them too). Never use IDs from another project type. Include only sections where you have evidence. The example below is for a **scope** project; idea and outcome projects use their own template's IDs and names.
 ```markdown
-## 11. Findings by scope section
+## 11. Findings by document section
 ### WHY-1 Customer Problem
 - <fact> — *Strong* [S2]
 ### WHY-5 Market & Competitive Analysis

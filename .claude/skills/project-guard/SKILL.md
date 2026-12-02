@@ -19,6 +19,7 @@ It returns JSON, and exit code 1 means stop. It checks:
 - **Name rules:** letters, digits, `_` and `-` only, no spaces, and not a reserved folder (`templates`, `.claude`, `scopes`, `log`, `reports`).
 - **Exact match:** the name must match an existing top-level folder exactly, including case. The check compares strings, because a plain path check on macOS ignores case.
 - **references/** exists.
+- **Project type** from `<Project>/project.json` (`scope`, `idea` or `outcome`; no file = `scope`). An invalid file fails the check. The result's `type` field tells every skill which template, guide and document file to use (`pm.py type <Project>`).
 - **Latest context** `<Project>_context_v<N>.md` exists, its line 1 is `# PROJECT CONTEXT: <Project>`, and its Snapshot **Project folder** field equals `<Project>`.
 
 On failure, show the errors and any `similar` names *as suggestions only*, then ask the PM to re-run the command with the correct name. If no name was given, list valid project folders (those with a context file) and ask. Never pick one yourself.
@@ -29,7 +30,8 @@ Show this block and wait for an explicit **yes**. Use AskUserQuestion with Yes a
 Project check: please confirm
   Project folder : AKAM_Projects/<Project>/
   Context        : <Project>_context_v<N>.md (latest)
-  Product / stage: <Snapshot name> / <stage>
+  Project type   : <Scope | Idea Brief | Outcome Proposal>
+  Name / stage   : <Snapshot name> / <stage>
   This run will  : <reads … / writes …>, all inside AKAM_Projects/<Project>/
 Proceed with this project? (yes / no)
 ```
@@ -43,7 +45,7 @@ Anything other than **yes** means stop. Log it as `guard/skipped`. If the PM nam
 ## Part B: Agents (first step of every agent)
 1. If `PROJECT:` or `confirmed: yes` is missing, return `GUARD FAIL: project not confirmed by PM` and do nothing.
 2. Re-check ownership: the latest context's line 1 and Project folder field, as in A2. On failure, return `GUARD FAIL: <check>`.
-3. **Read boundary:** only `PROJECT/**`, plus `AKAM_Projects/templates/product-scope-template.md` (scope-writer only), your own skills, and the web (web-research agents and URLs in `sources.md`).
+3. **Read boundary:** only `PROJECT/**`, plus the project type's template in `AKAM_Projects/templates/` (`product-scope-template.md`, `idea-template.md` or `outcome-proposal-template.md`; scope-writer only), your own skills, and the web (web-research agents and URLs in `sources.md`).
 4. **Write boundary:** write **only the exact output path(s) the caller gave you**, and always inside PROJECT. Never overwrite an existing versioned file (`*_v<N>.*`). Never write lock files, `log/` or `reports/`; those belong to the main session and the toolkit.
 5. **Source purity:** `[S#]` must point to `PROJECT/references/`; `[M#]` and `[W#]` must point to your own Source index; `[V#]` must point to `PROJECT/value/`. If a source seems to be about a different product or project, flag it.
 6. Return the list of files written.

@@ -11,6 +11,7 @@ Every fact carries a source tag: [S#] references · [M#] market · [W#] internet
 | Field | Value |
 |---|---|
 | Project folder | <Project> |
+| Project type | scope |
 | Product / Program name | |
 | One-line problem | |
 | Target customer / persona | |

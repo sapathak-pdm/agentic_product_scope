@@ -34,7 +34,7 @@ Each call also rebuilds the log dashboard and the project brief.
 
 | Field | Values |
 |---|---|
-| `--skill` | the command: `project-init`, `project-research`, `project-scope`, `project-evaluate`, `project-value` |
+| `--skill` | the command: `project-init`, `project-research`, `project-scope` (writes the scope, idea brief or outcome proposal), `project-evaluate`, `project-value` |
 | `--step` | the sub-step, e.g. `guard`, `research-references`, `research-market`, `research-internet`, `context-update`, `scope-write`, `pm-input`, `evaluate`, `value-summary` |
 | `--type` | `init guard plan read skip web write version lock review decision evaluate build error note` |
 | `--status` | `ok skipped pending warn fail` |

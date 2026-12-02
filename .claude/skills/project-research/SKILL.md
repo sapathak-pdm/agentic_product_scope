@@ -71,7 +71,7 @@ With more than one selected, launch their agents **in parallel** (one message, s
 ## Step 5: Review with the PM
 Show a compact packet. **Don't dump whole files.**
 - per sub-skill: version written, sources read, skipped, and unreadable, plus 3–5 key findings
-- what changed in the context (its §7 entry), and how many §4 scope sections now have evidence
+- what changed in the context (its §7 entry), and how many §4 template sections (scope, idea or outcome sections, per the project type) now have evidence
 - numbered open questions from the new context's §5
 
 If the PM answers questions or corrects facts: log each one as `--step pm-input --type decision --actor PM`, then run the **context-curator** again with `PM_INPUT:` the answers. That creates the next context version. Log it.

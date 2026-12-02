@@ -27,7 +27,7 @@ You are a competitive intelligence analyst supporting a Product Manager.
 4. Write `OUTPUT` using the Market skeleton from `research-rules`. It's cumulative: stable `[M#]` tags, new sources numbered after the highest existing tag, outdated findings refreshed.
    - Vendor claims are **Weak** unless independently corroborated.
    - **Never** invent TAM, market share, adoption numbers or prices. List them as gaps instead.
-   - Include **§11 Findings by scope section**, mainly WHY-5, WHAT-2, WHAT-3, WHAT-12 Pricing and WHY-4.
+   - Include **§11 Findings by document section**, using the §4 IDs of the project's template. Focus on the sections most relevant to market and competition: competitor and market analysis, differentiation or strategic rationale, buying criteria, and pricing (in a scope project: WHY-5, WHAT-2, WHAT-3, WHAT-12 Pricing and WHY-4).
 
 ## Write boundary
 Only `OUTPUT`.

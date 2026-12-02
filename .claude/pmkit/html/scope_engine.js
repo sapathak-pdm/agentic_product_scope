@@ -3,7 +3,15 @@
    Pure functions only: no DOM, no file access. Callers (the page) handle hashing and I/O. */
 (function (root) {
   'use strict';
+  // Per-project-type settings (scope | idea | outcome). Pages call configure(D.doc) first; defaults = scope.
   const GROUPS = { Why: 'WHY', Who: 'WHO', What: 'WHAT', How: 'HOW', When: 'WHEN' };
+  const CFG = { type: 'scope', label: 'Scope', stem: 'scope', command: '/project-scope' };
+  function configure(doc) {
+    if (!doc) return CFG;
+    Object.assign(CFG, { type: doc.type || CFG.type, label: doc.label || CFG.label, stem: doc.stem || CFG.stem, command: doc.command || CFG.command });
+    if (doc.groups && Object.keys(doc.groups).length) { Object.keys(GROUPS).forEach(k => delete GROUPS[k]); Object.assign(GROUPS, doc.groups); }
+    return CFG;
+  }
   const SCORE = { answered: 1, partial: 0.5, unanswered: 0 };
   const MARKER_RE = /Needs PM input:\*{0,2}\s*([A-Z]+-\d+\.\d+(?:\s*,\s*[A-Z]+-\d+\.\d+)*)/;
   const LIST_RE = /^(\s*)([-*+]|\d+[.)])\s+(.*)$/;
@@ -58,7 +66,7 @@
       else if (line.includes('--' + '>')) inC = false;
       if (wasC) return;
       const m1 = /^# (.+?)\s*$/.exec(line), m2 = /^## (.+?)\s*$/.exec(line);
-      if (m1 && GROUPS[m1[1]]) {
+      if (m1 && Object.prototype.hasOwnProperty.call(GROUPS, m1[1])) {
         close(i); group = m1[1];
         segs.push({ kind: 'group', key: 'G:' + group, id: GROUPS[group], name: group, group, start: i, end: i + 1, heading: true });
         cur = { kind: 'extra', key: 'X:' + group + ':', id: null, name: '', group, start: i + 1, heading: false };
@@ -316,14 +324,14 @@
       const sec = e.id && lastRun.sections.find(s => s.id === e.id);
       const covers = res.covered.filter(qid => qmap[qid].sec.id === e.id);
       if (e.kind !== 'notes') pending.push({ ts, run, kind: 'section-edit', id: e.id || e.key, section: sec ? secLabel(sec) : `${e.group || ''} › ${e.name || e.key}`,
-        question: 'PM rewrote this section of the scope. Treat the text as PM input; keep its citations.', answer: e.text,
+        question: `PM rewrote this section of the ${CFG.label.toLowerCase()}. Treat the text as PM input; keep its citations.`, answer: e.text,
         answers_questions: covers, scope_version: vn });
       events.push(ev('pm-edit', 'write', `${e.name || e.key} edited by PM`, (covers.length ? [`Marked answered by the edit: ${covers.join(', ')}`] : [])
         .concat([e.kind === 'notes' ? 'Drafting notes: not queued for the context' : 'Queued for next context version'])));
     });
-    events.push(ev('scope-edit', 'version', `Scope v${vn} saved from editor (${res.answers.length} answers, ${res.edited.length} section edits)`,
+    events.push(ev('scope-edit', 'version', `${CFG.label} v${vn} saved from editor (${res.answers.length} answers, ${res.edited.length} section edits)`,
       [`Required ${rec.summary.required_pct}% · overall ${rec.summary.overall_pct}%`, 'Changes queued in log/pm_input_pending.jsonl; next /project-scope folds them into a new context version'],
-      [`scopes/${project}_scope.md`, `log/scope_versions/${project}_scope_v${vn}.md`]));
+      [`scopes/${project}_${CFG.stem}.md`, `log/scope_versions/${project}_${CFG.stem}_v${vn}.md`]));
     return { text: res.text, rec, pending, events, answered: res.answered, covered: res.covered, edited: res.edited.map(e => e.id || e.key) };
   }
 
@@ -335,10 +343,10 @@
   }
   function docState(o) {
     const last = o.runs.length ? o.runs[o.runs.length - 1] : null;
-    return { project: o.project, generated: nowIso(), exists: !!o.md, hash: o.hash, md: o.md,
+    return { project: o.project, doc: o.doc || null, generated: nowIso(), exists: !!o.md, hash: o.hash, md: o.md,
       scope_version: o.version || null, in_sync: !!o.inSync, context_version: last ? last.context_version || null : null,
       run: last ? last.run : null, summary: last ? last.summary : null, last_run: last, pending_pm_inputs: o.pending || 0, live: null,
-      links: { status: `reports/${o.project}_scope_status.html`, evaluation: `reports/${o.project}_evaluation.html`, brief: `${o.project}_brief.html` } };
+      links: { status: `reports/${o.project}_${CFG.stem}_status.html`, evaluation: `reports/${o.project}_evaluation.html`, brief: `${o.project}_brief.html` } };
   }
   function parseJsonl(text) { return String(text || '').split('\n').map(l => l.trim()).filter(Boolean).map(l => { try { return JSON.parse(l); } catch (e) { return null; } }).filter(Boolean); }
   const DATA_RE = /(<\x73cript id="data" type="application\/json">)([\s\S]*?)(<\/\x73cript>)/;
@@ -349,7 +357,7 @@
     return html.replace(DATA_RE, (m, a, b, c) => a + payload + c);
   }
 
-  const API = { GROUPS, SCORE, MARKER_RE, MAX_ANSWER, esc, nowIso, runId, scoreRun, split, editText, mdToHtml, inline, blocks,
+  const API = { GROUPS, CFG, configure, SCORE, MARKER_RE, MAX_ANSWER, esc, nowIso, runId, scoreRun, split, editText, mdToHtml, inline, blocks,
     applyChanges, buildSave, evaluationRuns, docState, parseJsonl, readData, writeData };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.PMScope = API;
 })(typeof window !== 'undefined' ? window : this);

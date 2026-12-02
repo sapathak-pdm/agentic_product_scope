@@ -12,7 +12,7 @@ Source tracking (lock files)
   lock-add <Project> references|value --file <name> --tag <S1> [--status Read]
   lock-web <Project> --mode market|internet --output <file> --focus "<text>" --sources <n>
 Scope
-  questions [--json]                    question index parsed from templates/product-scope-template.md
+  questions [<Project>] [--json] [--type T]   question index parsed from the type's template in templates/
   scope-record <Project> --run <RUN>    validate log/.scope_status_pending.json, append to log/scope_runs.jsonl,
                                         snapshot log/scope_versions/<P>_scope_v<N>.md, rebuild reports
   serve <Project> [--port 8765] [--no-open]
@@ -40,7 +40,29 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]            # .../AKAM_Projects
 KIT = Path(__file__).resolve().parent
-TEMPLATE = ROOT / "templates" / "product-scope-template.md"
+TEMPLATES = ROOT / "templates"
+SCOPE_HEADER_FIELDS = ["Target Release Date", "Aha Epic(s) Link", "Document Status", "Document Stage",
+                       "Document Owner", "Product Manager", "Product Architect", "Engineering Manager", "Program Manager"]
+# Project types. Every project has exactly one type (project.json); a project without project.json is a "scope"
+# project (the original workspace behaviour). The "document" is the one file in scopes/: <P>_<stem>.md.
+# groups=None means the groups are the template's own "# <Group>" headings (every "# " line after the title).
+DOC_TYPES = {
+    "scope": {"label": "Scope", "title": "Product Scope Document", "stem": "scope",
+              "template": "product-scope-template.md", "context_template": "context-template.md",
+              "guide": "scope-template-guide", "stage_default": "Product Brief",
+              "stage_labels": {"PB": "Product Brief", "EC": "Execute Commit"},
+              "groups": {"Why": "WHY", "Who": "WHO", "What": "WHAT", "How": "HOW", "When": "WHEN"},
+              "header_fields": SCOPE_HEADER_FIELDS},
+    "idea": {"label": "Idea Brief", "title": "Idea Brief", "stem": "idea",
+             "template": "idea-template.md", "context_template": "context-template-idea.md",
+             "guide": "idea-template-guide", "stage_default": "Idea",
+             "stage_labels": {"PB": "Idea brief", "EC": "Idea brief"}, "groups": None, "header_fields": None},
+    "outcome": {"label": "Outcome Proposal", "title": "Outcome Proposal", "stem": "outcome",
+                "template": "outcome-proposal-template.md", "context_template": "context-template-outcome.md",
+                "guide": "outcome-template-guide", "stage_default": "Proposal",
+                "stage_labels": {"PB": "Proposal", "EC": "Later stage"}, "groups": None, "header_fields": None},
+}
+DEFAULT_TYPE = "scope"
 RESERVED = {".claude", "templates", "scopes", "log", "reports"}
 NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]*$")
 TYPES = ["init", "guard", "plan", "read", "skip", "web", "write", "version", "lock",
@@ -63,6 +85,59 @@ def folder_names():
     return sorted(p.name for p in ROOT.iterdir() if p.is_dir() and not p.name.startswith("."))
 
 
+def type_file(project):
+    return ROOT / project / "project.json"
+
+
+def project_type(project):
+    """'scope' | 'idea' | 'outcome'. No project.json = legacy scope project. Raises ValueError if the file is invalid."""
+    f = type_file(project)
+    if not f.exists():
+        return DEFAULT_TYPE
+    try:
+        t = json.loads(f.read_text(encoding="utf-8")).get("type")
+    except (json.JSONDecodeError, AttributeError) as e:
+        raise ValueError(f"{project}/project.json is not valid JSON: {e}")
+    if t not in DOC_TYPES:
+        raise ValueError(f"{project}/project.json has unknown type '{t}' (use: {', '.join(DOC_TYPES)}).")
+    return t
+
+
+def doc_type(project):
+    return DOC_TYPES[project_type(project)]
+
+
+def set_project_type(project, t, force=False):
+    if t not in DOC_TYPES:
+        die(f"Unknown project type '{t}'. Use one of: {', '.join('--' + k for k in DOC_TYPES)}.")
+    f = type_file(project)
+    if f.exists() and not force:
+        try:
+            cur = project_type(project)
+        except ValueError:
+            cur = None
+        if cur == t:
+            return {"type": t, "changed": False}
+        die(f"{project} is already a '{cur}' project. Its type cannot change after init (use --force only to repair a bad project.json).")
+    if not f.exists() and not force and project_type(project) != t and (
+            scope_path_for(project, "scope").exists() or (ROOT / project / "log" / "scope_runs.jsonl").exists()):
+        die(f"{project} already has a scope document/runs, so it is a 'scope' project.")
+    f.write_text(json.dumps({"type": t, "created": now()}, indent=2) + "\n", encoding="utf-8")
+    return {"type": t, "changed": True}
+
+
+def scope_path_for(project, t):
+    return ROOT / project / "scopes" / f"{project}_{DOC_TYPES[t]['stem']}.md"
+
+
+def doc_cfg(project):
+    """Per-type config sent to the HTML pages and scope_engine.js (the pages hold no type-specific text)."""
+    t = project_type(project)
+    c = DOC_TYPES[t]
+    return {"type": t, "label": c["label"], "title": c["title"], "stem": c["stem"], "stage_labels": c["stage_labels"],
+            "stage_default": c["stage_default"], "groups": groups_for(t), "command": "/project-scope"}
+
+
 def kind_spec(project, kind):
     p = ROOT / project
     return {
@@ -72,7 +147,7 @@ def kind_spec(project, kind):
         "internet": (p / "research", "internet_research", ".md"),
         "value": (p / "research", "value_summary", ".json"),
         "value-html": (p / "reports", f"{project}_value", ".html"),
-        "scope-ver": (p / "log" / "scope_versions", f"{project}_scope", ".md"),
+        "scope-ver": (p / "log" / "scope_versions", f"{project}_{doc_type(project)['stem']}", ".md"),
     }[kind]
 
 
@@ -114,6 +189,12 @@ def check_project(name, init=False):
     if res["errors"]:
         return res
     d = ROOT / name
+    try:
+        res["type"] = project_type(name)
+        res["type_declared"] = type_file(name).exists()
+    except ValueError as e:
+        res["errors"].append(str(e))
+        return res
     if not (d / "references").is_dir():
         res["errors"].append("Missing references/ folder.")
     n, ctx = latest(name, "context")
@@ -274,21 +355,61 @@ def lock_web(project, mode, output, focus, sources):
 
 
 # ---------------------------------------------------------------- template questions
-GROUPS = {"Why": "WHY", "Who": "WHO", "What": "WHAT", "How": "HOW", "When": "WHEN"}
-HEADER_FIELDS = ["Target Release Date", "Aha Epic(s) Link", "Document Status", "Document Stage",
-                 "Document Owner", "Product Manager", "Product Architect", "Engineering Manager", "Program Manager"]
+def template_text(t):
+    p = TEMPLATES / DOC_TYPES[t]["template"]
+    if not p.exists():
+        die(f"Template missing for type '{t}': templates/{DOC_TYPES[t]['template']}")
+    return re.sub(r"<!--.*?-->", "", p.read_text(encoding="utf-8"), flags=re.S)
 
 
-def questions():
-    text = TEMPLATE.read_text(encoding="utf-8")
-    text = re.sub(r"<!--.*?-->", "", text, flags=re.S)
-    sections = [{"id": "HDR-1", "group": "Header", "name": "Document header", "stage": "PB",
-                 "questions": [{"id": f"HDR-1.{i+1}", "text": f"{f}?"} for i, f in enumerate(HEADER_FIELDS)]}]
-    group, counters, cur = None, {}, None
+def groups_for(t):
+    """{group name: ID prefix}. Scope: fixed. Others: every '# ' heading after the title line, prefix = its letters (max 5, unique)."""
+    if DOC_TYPES[t]["groups"]:
+        return dict(DOC_TYPES[t]["groups"])
+    p = TEMPLATES / DOC_TYPES[t]["template"]
+    if not p.exists():
+        return {}
+    out, used, seen_title = {}, set(), False
+    for line in template_text(t).splitlines():
+        m = re.match(r"^# (.+?)\s*$", line)
+        if not m:
+            continue
+        if not seen_title:
+            seen_title = True
+            continue
+        base = (re.sub(r"[^A-Z]", "", m.group(1).upper()) or "SEC")[:5]
+        pre, n = base, 1
+        while pre in used:   # letters only (the editor's marker regex expects [A-Z]+-n.n)
+            n += 1
+            pre = base[:4] + chr(ord("A") + n - 1 if n <= 26 else ord("Z"))
+        used.add(pre)
+        out[m.group(1)] = pre
+    return out
+
+
+def header_fields_for(t):
+    """Document header fields = first column of the template's first table (scope: the fixed 9 fields)."""
+    if DOC_TYPES[t]["header_fields"]:
+        return list(DOC_TYPES[t]["header_fields"])
+    rows = md_table_rows(template_text(t), "Field |") or md_table_rows(template_text(t), "Field|")
+    return [r[0].strip("* ") for r in rows if r and r[0].strip("* ")]
+
+
+def questions(t=DEFAULT_TYPE):
+    GROUPS = groups_for(t)
+    text = template_text(t)
+    hf = header_fields_for(t)
+    sections = ([{"id": "HDR-1", "group": "Header", "name": "Document header", "stage": "PB",
+                  "questions": [{"id": f"HDR-1.{i+1}", "text": f"{f}?"} for i, f in enumerate(hf)]}] if hf else [])
+    group, counters, cur, seen_title = None, {}, None, False
     for line in text.splitlines():
-        m1 = re.match(r"^# (\w+)\s*$", line)
+        m1 = re.match(r"^# (.+?)\s*$", line)
         m2 = re.match(r"^## (.+?)\s*$", line)
+        if m1 and not seen_title and m1.group(1) not in GROUPS:
+            seen_title = True
+            continue
         if m1 and m1.group(1) in GROUPS:
+            seen_title = True
             group = m1.group(1)
             continue
         if m2 and group:
@@ -371,7 +492,7 @@ def scope_record(project, run):
         die(f"No {pend.relative_to(ROOT)} to record (scope-writer must write it).")
     data = json.loads(pend.read_text(encoding="utf-8"))
     given = {q["id"]: q for q in data.get("questions", [])}
-    secs, unknown = questions(), set(given)
+    secs, unknown = questions(project_type(project)), set(given)
     for s in secs:
         for q in s["questions"]:
             g = given.get(q["id"], {})
@@ -380,8 +501,9 @@ def scope_record(project, run):
             q.update({"status": st if st in SCORE else "unanswered",
                       "evidence": g.get("evidence", []), "note": g.get("note", "")})
     rec = {"ts": now(), "run": run, "context_version": data.get("context_version"),
-           "stage": data.get("stage", "Product Brief"),
-           "scope_file": f"scopes/{project}_scope.md", "sections": secs,
+           "stage": data.get("stage", doc_type(project)["stage_default"]),
+           "doc_type": project_type(project),
+           "scope_file": f"scopes/{project}_{doc_type(project)['stem']}.md", "sections": secs,
            "warnings": [f"unknown question id: {u}" for u in sorted(unknown)] +
                        [f"missing status for {q['id']}" for s in secs for q in s["questions"] if q["id"] not in given]}
     rec["scope_version"] = snapshot_scope(project)
@@ -438,9 +560,11 @@ def scope_runs(project):
 def build_scope(project):
     d = ROOT / project
     runs = scope_runs(project)
-    return render("scope_status.html", f"{project} · Scope Status",
-                  {"project": project, "generated": now(), "runs": runs, "template_sections": questions()},
-                  d / "reports" / f"{project}_scope_status.html")
+    t = project_type(project)
+    return render("scope_status.html", f"{project} · {DOC_TYPES[t]['label']} Status",
+                  {"project": project, "doc": doc_cfg(project), "generated": now(), "runs": runs,
+                   "template_sections": questions(t)},
+                  d / "reports" / f"{project}_{DOC_TYPES[t]['stem']}_status.html")
 
 
 def build_evaluate(project):
@@ -452,8 +576,8 @@ def build_evaluate(project):
                            "pct": s["pct"], "required": s["required"], "state": s["state"],
                            "open": [q["text"] for q in s["questions"] if q["status"] != "answered"]}
                           for s in r["sections"]]} for r in runs]
-    return render("evaluate.html", f"{project} · Scope Evaluation",
-                  {"project": project, "generated": now(), "runs": slim},
+    return render("evaluate.html", f"{project} · {doc_type(project)['label']} Evaluation",
+                  {"project": project, "doc": doc_cfg(project), "generated": now(), "runs": slim},
                   d / "reports" / f"{project}_evaluation.html")
 
 
@@ -487,6 +611,7 @@ def build_brief(project):
     runs = scope_runs(project)
     last_scope = runs[-1]["summary"] if runs else None
     ev = read_jsonl(events_path(project))
+    stem = doc_type(project)["stem"]
     data = {
         "project": project, "generated": now(),
         "context": {"version": f"v{ctxn}" if ctx else None, "path": rel(project, ctx) if ctx else None,
@@ -500,10 +625,11 @@ def build_brief(project):
                        "plan": refplan},
         "value": {"plan": valplan,
                   "reports": [{"v": f"v{i}", "path": f"reports/{project}_value_v{i}.html"} for i, _ in versions(project, "value")]},
-        "scope": {"exists": (d / "scopes" / f"{project}_scope.md").exists(),
-                  "path": f"scopes/{project}_scope.md", "summary": last_scope, "runs": len(runs),
-                  "status_html": f"reports/{project}_scope_status.html",
-                  "doc_html": f"reports/{project}_scope.html",
+        "doc": doc_cfg(project),
+        "scope": {"exists": scope_path(project).exists(),
+                  "path": f"scopes/{project}_{stem}.md", "summary": last_scope, "runs": len(runs),
+                  "status_html": f"reports/{project}_{stem}_status.html",
+                  "doc_html": f"reports/{project}_{stem}.html",
                   "version": latest(project, "scope-ver")[0] or None,
                   "pending_pm_inputs": len(read_jsonl(d / "log" / "pm_input_pending.jsonl")),
                   "evaluation_html": f"reports/{project}_evaluation.html"},
@@ -527,7 +653,7 @@ def sha(text):
 
 
 def scope_path(project):
-    return ROOT / project / "scopes" / f"{project}_scope.md"
+    return scope_path_for(project, project_type(project))
 
 
 def snapshot_scope(project):
@@ -557,12 +683,12 @@ def scope_doc_state(project, live=None):
     runs = scope_runs(project)
     last = runs[-1] if runs else None
     return {
-        "project": project, "generated": now(), "exists": bool(text), "hash": sha(text) if text else None, "md": text,
+        "project": project, "doc": doc_cfg(project), "generated": now(), "exists": bool(text), "hash": sha(text) if text else None, "md": text,
         "scope_version": vn or None, "in_sync": bool(vp) and vp.read_text(encoding="utf-8") == text,
         "context_version": last.get("context_version") if last else None,
         "run": last["run"] if last else None, "summary": last["summary"] if last else None, "last_run": last,
         "pending_pm_inputs": len(read_jsonl(d / "log" / "pm_input_pending.jsonl")), "live": live,
-        "links": {"status": f"reports/{project}_scope_status.html", "evaluation": f"reports/{project}_evaluation.html",
+        "links": {"status": f"reports/{project}_{doc_type(project)['stem']}_status.html", "evaluation": f"reports/{project}_evaluation.html",
                   "brief": f"{project}_brief.html"},
     }
 
@@ -570,9 +696,10 @@ def scope_doc_state(project, live=None):
 def build_scope_doc(project):
     d = ROOT / project
     if not scope_path(project).exists():
-        die(f"No scopes/{project}_scope.md yet. Run /project-scope {project} first.")
+        die(f"No scopes/{project}_{doc_type(project)['stem']}.md yet. Run /project-scope {project} first.")
     st = scope_doc_state(project)
-    return render("scope_doc.html", f"{project} · Scope Document", st, d / "reports" / f"{project}_scope.html")
+    return render("scope_doc.html", f"{project} · {doc_type(project)['title']}", st,
+                  d / "reports" / f"{project}_{doc_type(project)['stem']}.html")
 
 
 def commit_edit(project, payload):
@@ -582,7 +709,7 @@ def commit_edit(project, payload):
     d = require(project)
     sp = scope_path(project)
     if not sp.exists():
-        raise ValueError("No scope document yet.")
+        raise ValueError("No document yet.")
     text = sp.read_text(encoding="utf-8")
     if sha(text) != payload.get("base_hash"):
         raise ScopeConflict("The scope changed on disk since this page loaded. Reload to get the latest version; your drafts are kept.")
@@ -649,9 +776,10 @@ def serve(project, port=8765, open_browser=True):
     from urllib.parse import urlparse
     d = require(project)
     if not scope_path(project).exists():
-        die(f"No scopes/{project}_scope.md yet. Run /project-scope {project} first.")
+        die(f"No scopes/{project}_{doc_type(project)['stem']}.md yet. Run /project-scope {project} first.")
+    stem = doc_type(project)["stem"]
     token, lock, cfg = secrets.token_urlsafe(24), threading.Lock(), {}
-    readonly = {f"/reports/{project}_scope_status.html": d / "reports" / f"{project}_scope_status.html",
+    readonly = {f"/reports/{project}_{stem}_status.html": d / "reports" / f"{project}_{stem}_status.html",
                 f"/reports/{project}_evaluation.html": d / "reports" / f"{project}_evaluation.html",
                 f"/{project}_brief.html": d / f"{project}_brief.html"}
 
@@ -681,7 +809,7 @@ def serve(project, port=8765, open_browser=True):
             path = urlparse(self.path).path
             if path in ("/", "/index.html"):
                 st = scope_doc_state(project, live={"token": token})
-                return self._send(200, render_str("scope_doc.html", f"{project} · Scope Document", st), "text/html")
+                return self._send(200, render_str("scope_doc.html", f"{project} · {doc_type(project)['title']}", st), "text/html")
             if path == "/api/state":
                 return self._json(200, scope_doc_state(project, live={"token": token}))
             if path in readonly and readonly[path].exists():
@@ -712,7 +840,7 @@ def serve(project, port=8765, open_browser=True):
                 return self._json(400, {"ok": False, "error": str(e)})
             except SystemExit:
                 return self._json(400, {"ok": False, "error": "Project check failed"})
-            print(f"SAVED scope v{res['scope_version']} ({res['run']})", flush=True)
+            print(f"SAVED {stem} v{res['scope_version']} ({res['run']})", flush=True)
             return self._json(200, {"ok": True, "result": res, "state": scope_doc_state(project, live={"token": token})})
 
     try:
@@ -723,7 +851,7 @@ def serve(project, port=8765, open_browser=True):
     cfg["hosts"] = {f"127.0.0.1:{p}", f"localhost:{p}"}
     cfg["origins"] = {f"http://{h}" for h in cfg["hosts"]}
     url = f"http://127.0.0.1:{p}/"
-    print(f"Scope editor for {project}: {url}\nEdits are saved into {project}/ only. Press Ctrl+C to stop.", flush=True)
+    print(f"{doc_type(project)['label']} editor for {project}: {url}\nEdits are saved into {project}/ only. Press Ctrl+C to stop.", flush=True)
     if open_browser:
         webbrowser.open(url)
     try:
@@ -763,7 +891,11 @@ def main():
     a.add_argument("--file", required=True); a.add_argument("--tag", default="-"); a.add_argument("--status", default="Read")
     a = sp.add_parser("lock-web"); a.add_argument("project"); a.add_argument("--mode", required=True, choices=["market", "internet"])
     a.add_argument("--output", required=True); a.add_argument("--focus", default=""); a.add_argument("--sources", default="0")
-    a = sp.add_parser("questions"); a.add_argument("--json", action="store_true")
+    a = sp.add_parser("questions"); a.add_argument("project", nargs="?", default=None); a.add_argument("--json", action="store_true")
+    a.add_argument("--type", choices=list(DOC_TYPES), default=None, help="template type (default: the project's type, else scope)")
+    a = sp.add_parser("set-type"); a.add_argument("project"); a.add_argument("type", choices=list(DOC_TYPES))
+    a.add_argument("--force", action="store_true")
+    a = sp.add_parser("type"); a.add_argument("project")
     a = sp.add_parser("scope-record"); a.add_argument("project"); a.add_argument("--run", required=True)
     a = sp.add_parser("pm-queue"); a.add_argument("project"); a.add_argument("--json", action="store_true")
     a.add_argument("--applied", metavar="CONTEXT_VERSION", default=None, help="mark all pending answers as folded into this context version")
@@ -803,7 +935,9 @@ def main():
         lock_web(a.project, a.mode, a.output, a.focus, a.sources)
         print("LOCK: web run recorded")
     elif a.cmd == "questions":
-        q = questions()
+        if a.project:
+            require(a.project)
+        q = questions(a.type or (project_type(a.project) if a.project else DEFAULT_TYPE))
         if a.json:
             print(json.dumps(q, indent=2))
         else:
@@ -812,6 +946,20 @@ def main():
                 for x in s["questions"]:
                     print(f"   {x['id']:10} {x['text']}")
             print(f"\n{len(q)} sections, {sum(len(s['questions']) for s in q)} questions")
+    elif a.cmd == "set-type":
+        check = check_project(a.project, init=True)
+        if not check["ok"]:
+            die("PROJECT CHECK FAILED: " + "; ".join(check["errors"]))
+        print(json.dumps(set_project_type(a.project, a.type, a.force)))
+    elif a.cmd == "type":
+        r = check_project(a.project, init=True)
+        if not r["ok"]:
+            die("PROJECT CHECK FAILED: " + "; ".join(r["errors"]))
+        c = DOC_TYPES[r["type"]]
+        print(json.dumps({"type": r["type"], "declared": r["type_declared"], "label": c["label"], "stem": c["stem"],
+                          "template": f"templates/{c['template']}", "context_template": c["context_template"],
+                          "guide": c["guide"], "document": f"scopes/{a.project}_{c['stem']}.md",
+                          "stage_default": c["stage_default"]}, indent=2))
     elif a.cmd == "scope-record":
         rec = scope_record(a.project, a.run)
         build_scope(a.project); build_evaluate(a.project); build_scope_doc(a.project); build_brief(a.project)
@@ -848,7 +996,7 @@ def main():
             fp = Path((payload.get("tool_input") or {}).get("file_path", "")).resolve()
             parts = fp.relative_to(ROOT).parts
             if parts and check_project(parts[0])["ok"] and not fp.name.endswith(".html"):
-                if len(parts) == 3 and parts[1] == "scopes" and fp.name == f"{parts[0]}_scope.md":
+                if len(parts) == 3 and parts[1] == "scopes" and fp.name == f"{parts[0]}_{doc_type(parts[0])['stem']}.md":
                     build_scope_doc(parts[0])
                 build_brief(parts[0])
         except Exception:
