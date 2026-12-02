@@ -195,7 +195,7 @@ def check_project(name, init=False):
     except ValueError as e:
         res["errors"].append(str(e))
         return res
-    if not (d / "references").is_dir():
+    if not init and not (d / "references").is_dir():   # /project-init creates references/ itself
         res["errors"].append("Missing references/ folder.")
     n, ctx = latest(name, "context")
     res["context"] = str(ctx.relative_to(ROOT)) if ctx else None

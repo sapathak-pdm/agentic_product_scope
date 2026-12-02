@@ -49,7 +49,7 @@ Show the confirmation block, including **Project type: <Scope | Idea Brief | Out
 ```
 - Create any folders that are missing. Create an empty `references/sources.md` if there isn't one.
 - Record the type first: `python3 .claude/pmkit/pm.py set-type <Project> <scope|idea|outcome>`.
-- Create the lock files: `python3 .claude/pmkit/pm.py plan <Project> references` and `... plan <Project> value`. These create the empty locks.
+- The lock files are created in Step 5, after context v1 exists (`pm.py plan` and the other project commands fail the project check until then): `python3 .claude/pmkit/pm.py plan <Project> references` and `... plan <Project> value` create the empty locks.
 
 ## Step 4: Context v1
 1. Ask the PM, in one message, for the Snapshot fields they know. Use the rows of the chosen context template's §1 Snapshot:
@@ -64,6 +64,7 @@ Show the confirmation block, including **Project type: <Scope | Idea Brief | Out
 3. Re-run `pm.py check <Project>`. It must pass.
 
 ## Step 5: Log and build
+First create the locks: `pm.py plan <Project> references` and `pm.py plan <Project> value`.
 ```bash
 RUN=$(python3 .claude/pmkit/pm.py new-run init)
 python3 .claude/pmkit/pm.py log <Project> --run "$RUN" --skill project-init --step guard --type guard --status ok --summary "Folder verified and confirmed by PM (type: <type>)"

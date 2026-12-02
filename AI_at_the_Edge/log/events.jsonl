@@ -1,0 +1,3 @@
+{"ts": "2026-12-03T01:38:55", "run": "R-20261203-013855-init", "skill": "project-init", "step": "guard", "type": "guard", "status": "ok", "actor": "main", "summary": "Folder verified and confirmed by PM (type: idea)", "details": [], "files": []}
+{"ts": "2026-12-03T01:38:55", "run": "R-20261203-013855-init", "skill": "project-init", "step": "context", "type": "version", "status": "ok", "actor": "main", "summary": "Created context v1", "details": [], "files": ["AI_at_the_Edge_context_v1.md"]}
+{"ts": "2026-12-03T01:38:55", "run": "R-20261203-013855-init", "skill": "project-init", "step": "structure", "type": "init", "status": "ok", "actor": "main", "summary": "Created folders, lock files, log and brief", "details": ["0 reference files found (not read)"], "files": []}

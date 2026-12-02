@@ -1,0 +1,119 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI_at_the_Edge · Project Brief</title><style>:root{--bg:#f6f7f9;--panel:#fff;--text:#1d2330;--muted:#667085;--border:#e3e6ea;--accent:#2f6fde;--chip:#eef2f7;--chip-on:#2f6fde;--chip-on-text:#fff;
+--ok:#1f8a4c;--warn:#b7791f;--fail:#c53030;--skipped:#718096;--pending:#6b46c1;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+--good:#1f8a4c;--mid:#d69e2e;--bad:#e53e3e;--track:#e9edf2}
+[data-theme=dark]{--bg:#12151b;--panel:#1a1f27;--text:#e6e9ef;--muted:#98a2b3;--border:#2a313c;--accent:#6ea0ff;--chip:#242b36;--chip-on:#6ea0ff;--chip-on-text:#0b0e13;
+--ok:#48bb78;--warn:#ecc94b;--fail:#fc8181;--skipped:#a0aec0;--pending:#b794f4;--good:#48bb78;--mid:#ecc94b;--bad:#fc8181;--track:#2a313c}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text)}
+a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
+header.top{position:sticky;top:0;z-index:5;background:var(--panel);border-bottom:1px solid var(--border);padding:12px 20px}
+.title{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}.title h1{font-size:18px;margin:0}.meta{color:var(--muted);font-size:12px}.spacer{flex:1}
+button,select,input{font:inherit;color:var(--text);background:var(--panel);border:1px solid var(--border);border-radius:6px;padding:4px 10px}
+button{cursor:pointer}button:hover{border-color:var(--accent)}button.on{background:var(--chip-on);color:var(--chip-on-text);border-color:var(--chip-on)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 16px;margin-top:10px;align-items:center}.controls input[type=search]{min-width:240px}
+.group{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.group>label{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.04em}
+.chip{background:var(--chip);border:1px solid transparent;border-radius:999px;padding:2px 10px;font-size:12px;cursor:pointer;user-select:none}
+.chip.on{background:var(--chip-on);color:var(--chip-on-text)}.chip .n{opacity:.7;margin-left:4px}
+main{padding:16px 20px 60px;max-width:1240px;margin:0 auto}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px;margin-bottom:16px}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:12px 14px}
+.card .k{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.04em}.card .v{font-size:22px;font-weight:650;margin-top:2px}.card .s{color:var(--muted);font-size:12px;margin-top:2px}
+.panel{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:14px 16px;margin-bottom:14px}
+.panel h2{font-size:15px;margin:0 0 10px}.panel h3{font-size:13px;margin:12px 0 6px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media(max-width:900px){.grid2{grid-template-columns:1fr}}
+table{border-collapse:collapse;width:100%;font-size:13px}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);vertical-align:top}th{color:var(--muted);font-weight:600;font-size:12px}
+details.box{background:var(--panel);border:1px solid var(--border);border-radius:8px;margin-bottom:10px}
+details.box>summary{padding:10px 14px;cursor:pointer;display:flex;gap:10px;align-items:center;flex-wrap:wrap;list-style:none}
+details>summary::-webkit-details-marker{display:none}
+details.box>summary::before,details.line>summary::before{content:"▸";color:var(--muted);width:12px;display:inline-block;transition:transform .1s}
+details[open]>summary::before{transform:rotate(90deg)}
+.inner{border-top:1px solid var(--border)}details.line{border-bottom:1px solid var(--border)}details.line:last-child{border-bottom:none}
+details.line>summary{padding:7px 14px 7px 26px;cursor:pointer;list-style:none;display:flex;gap:10px;align-items:center}details.line>summary:hover{background:var(--chip)}
+.body{padding:6px 14px 12px 56px;font-size:13px}.body ul{margin:4px 0 8px;padding-left:18px}
+.lbl{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.04em;margin-top:6px}
+.badge{font-size:11px;padding:1px 8px;border-radius:999px;background:var(--chip);white-space:nowrap}
+.st{font-weight:650;font-size:11px;text-transform:uppercase}.st.ok,.st.answered,.st.complete{color:var(--ok)}.st.warn,.st.partial{color:var(--warn)}
+.st.fail,.st.unanswered,.st.missing{color:var(--fail)}.st.skipped,.st.not-required{color:var(--skipped)}.st.pending{color:var(--pending)}
+.mono,code{font-family:var(--mono);font-size:12px}.muted{color:var(--muted)}.small{font-size:12px}
+.bar{height:8px;background:var(--track);border-radius:999px;overflow:hidden;min-width:80px}.bar>i{display:block;height:100%;border-radius:999px}
+.empty{text-align:center;color:var(--muted);padding:40px}mark{background:#ffe58a;color:#000;border-radius:2px}
+.tabs{display:flex;gap:6px;margin-top:10px}.ellip{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.next{border-left:4px solid var(--accent);background:var(--panel);border-radius:8px;padding:10px 14px;margin-bottom:14px}
+.next code{background:var(--chip);padding:2px 6px;border-radius:4px}
+.snap td:first-child{color:var(--muted);width:40%}.links a{margin-right:12px}
+.tree td{font-size:12px}.tree td:first-child{font-family:var(--mono)}
+</style></head><body>
+<header class="top"><div class="title"><h1>📌 AI_at_the_Edge · Project Brief</h1><span class="meta" id="meta"></span><span class="spacer"></span>
+<span class="links small"><a id="lnk-log">Activity log</a><a id="lnk-scope">Status</a><a id="lnk-eval">Evaluation</a></span><button id="theme">◐</button></div></header>
+<main>
+<div class="next" id="next"></div>
+<div class="cards" id="kpis"></div>
+<div class="grid2">
+ <div class="panel"><h2>Snapshot <span class="muted small" id="ctxv"></span></h2><table class="snap" id="snap"></table></div>
+ <div class="panel"><h2>Key facts</h2><ul id="facts"></ul><h3>PM decisions</h3><ul id="dec"></ul></div>
+</div>
+<div class="grid2">
+ <div class="panel"><h2 id="doch">Scope</h2><div id="scope"></div></div>
+ <div class="panel"><h2>Open questions & gaps <span class="muted small">(from context)</span></h2><ul id="oq"></ul></div>
+</div>
+<div class="grid2">
+ <div class="panel"><h2>Research outputs (versioned)</h2><div id="research"></div><h3>Context versions</h3><div id="ctxh"></div></div>
+ <div class="panel"><h2>Sources</h2><div id="refs"></div></div>
+</div>
+<div class="grid2">
+ <div class="panel"><h2>Value summaries</h2><div id="value"></div></div>
+ <div class="panel"><h2>Recent activity <a class="small" id="lnk-log2">open full log →</a></h2><div id="recent"></div></div>
+</div>
+<details class="box"><summary><b>All files in this project</b><span class="muted small" id="fcount"></span></summary><div class="inner" style="padding:10px 14px"><input type="search" id="fq" placeholder="Filter files…" style="margin-bottom:8px"><table class="tree" id="files"></table></div></details>
+</main>
+<script id="data" type="application/json">{"project": "AI_at_the_Edge", "generated": "2026-12-03T01:38:55", "context": {"version": "v1", "path": "AI_at_the_Edge_context_v1.md", "history": [{"v": "v1", "path": "AI_at_the_Edge_context_v1.md"}], "snapshot": {"Project folder": "AI_at_the_Edge", "Project type": "idea", "Idea name": "", "One-line problem / opportunity": "", "Target customer segment": "", "Idea owner": "", "Sponsor": "", "Document status": "Draft / Final", "Date": "", "Related product / program": "", "Known constraints": ""}, "key_facts": [], "decisions": [], "open_questions": []}, "research": {"references": [], "market": [], "internet": [], "value": []}, "references": {"locked": {}, "plan": {"project": "AI_at_the_Edge", "source": "references", "new": [], "unchanged": [], "changed": [], "removed": [], "forced": [], "urls_new": [], "to_read": []}}, "value": {"plan": {"project": "AI_at_the_Edge", "source": "value", "new": [], "unchanged": [], "changed": [], "removed": [], "forced": [], "urls_new": [], "to_read": []}, "reports": []}, "doc": {"type": "idea", "label": "Idea Brief", "title": "Idea Brief", "stem": "idea", "stage_labels": {"PB": "Idea brief", "EC": "Idea brief"}, "stage_default": "Idea", "groups": {"Idea": "IDEA", "Need": "NEED", "Proof": "PROOF", "Next": "NEXT"}, "command": "/project-scope"}, "scope": {"exists": false, "path": "scopes/AI_at_the_Edge_idea.md", "summary": null, "runs": 0, "status_html": "reports/AI_at_the_Edge_idea_status.html", "doc_html": "reports/AI_at_the_Edge_idea.html", "version": null, "pending_pm_inputs": 0, "evaluation_html": "reports/AI_at_the_Edge_evaluation.html"}, "log": {"html": "log/AI_at_the_Edge_log.html", "count": 3, "recent": [{"ts": "2026-12-03T01:38:55", "run": "R-20261203-013855-init", "skill": "project-init", "step": "structure", "type": "init", "status": "ok", "actor": "main", "summary": "Created folders, lock files, log and brief", "details": ["0 reference files found (not read)"], "files": []}, {"ts": "2026-12-03T01:38:55", "run": "R-20261203-013855-init", "skill": "project-init", "step": "context", "type": "version", "status": "ok", "actor": "main", "summary": "Created context v1", "details": [], "files": ["AI_at_the_Edge_context_v1.md"]}, {"ts": "2026-12-03T01:38:55", "run": "R-20261203-013855-init", "skill": "project-init", "step": "guard", "type": "guard", "status": "ok", "actor": "main", "summary": "Folder verified and confirmed by PM (type: idea)", "details": [], "files": []}]}, "files": [{"path": "AI_at_the_Edge_context_v1.md", "size": 2085, "mtime": "2026-12-03 01:38"}, {"path": "log/AI_at_the_Edge_log.html", "size": 15258, "mtime": "2026-12-03 01:38"}, {"path": "log/events.jsonl", "size": 775, "mtime": "2026-12-03 01:38"}, {"path": "project.json", "size": 57, "mtime": "2026-12-03 01:38"}, {"path": "references/sources.md", "size": 0, "mtime": "2026-12-03 01:38"}]}</script>
+<script>
+(function(){
+const D=JSON.parse(document.getElementById('data').textContent),$=id=>document.getElementById(id),P=D.project;
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const href=p=>encodeURI(p).replace(/#/g,'%23');const a=(p,t)=>`<a href="${href(p)}">${esc(t||p)}</a>`;
+let th=localStorage.getItem('pmtheme');const theme=()=>document.documentElement.setAttribute('data-theme',th||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'));
+$('theme').onclick=()=>{th=document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark';localStorage.setItem('pmtheme',th);theme()};theme();
+$('meta').textContent='auto-updated '+D.generated.replace('T',' ');
+const has=p=>D.files.some(f=>f.path===p);
+[['lnk-log',D.log.html],['lnk-log2',D.log.html],['lnk-scope',D.scope.status_html],['lnk-eval',D.scope.evaluation_html]].forEach(([id,p])=>{const e=$(id);if(has(p))e.href=href(p);else{e.style.opacity=.4;e.title='not generated yet'}});
+const DOC=D.doc||{label:'Scope',stage_labels:{PB:'Product Brief',EC:'Execute Commit'},command:'/project-scope'},CMD=DOC.command,LBLl=DOC.label.toLowerCase(),SL=DOC.stage_labels,SAME=SL.PB===SL.EC;
+const C=D.context,R=D.references,rp=R.plan||{},sc=D.scope,ss=sc.summary,vp=D.value.plan||{};
+// next step
+const newRefs=(rp.new||[]).length+(rp.urls_new||[]).length,newVal=(vp.new||[]).length,anyResearch=['references','market','internet'].some(k=>D.research[k].length);
+let nx;if(!C.version)nx=['/project-init '+P,'No context file yet.'];
+else if(newRefs)nx=[`/project-research ${P}`,`${newRefs} new reference source(s) not read yet.`];
+else if(!anyResearch)nx=[`/project-research ${P} --all`,'No research has been run yet.'];
+else if(!sc.exists)nx=[`${CMD} ${P}`,`Research is ready; no ${LBLl} written yet.`];
+else if(ss&&ss.required_pct<100)nx=[`${CMD} ${P}`,`${DOC.label} is ${ss.required_pct}% complete${SAME?'':` for the ${SL[ss.stage==='EC'?'EC':'PB']} stage`}: answer the open questions.`];
+else if(newVal)nx=[`/project-value ${P}`,`${newVal} new value document(s) not summarized.`];
+else nx=[`/project-evaluate ${P}`,'Everything is up to date.'];
+$('next').innerHTML=`<b>Suggested next step:</b> <code>${esc(nx[0])}</code> <span class="muted">— ${esc(nx[1])}</span>`;
+const lockN=Object.values(R.locked||{}).filter(x=>x.status.startsWith('Read')).length;
+$('kpis').innerHTML=[['Context',C.version||'—',C.path?a(C.path,'open'):''],['References read',lockN,newRefs?`<span class="st warn">${newRefs} new</span>`:'all read'],
+['Research files',['references','market','internet'].reduce((n,k)=>n+(D.research[k].length?1:0),0)+' / 3','latest versions below'],
+[DOC.label+' (required)',ss?ss.required_pct+'%':'—',sc.exists?a(sc.path,'open '+LBLl):'not written'],['Value reports',D.value.reports.length,newVal?`<span class="st warn">${newVal} new docs</span>`:''],['Log events',D.log.count,a(D.log.html,'open log')]]
+.map(([k,v,s])=>`<div class="card"><div class="k">${k}</div><div class="v">${esc(v)}</div><div class="s">${s}</div></div>`).join('');
+$('ctxv').innerHTML=C.version?`${esc(C.version)} · ${a(C.path,'open')}`:'';
+$('snap').innerHTML=Object.entries(C.snapshot||{}).map(([k,v])=>`<tr><td>${esc(k)}</td><td>${esc(v)||'<span class="muted">—</span>'}</td></tr>`).join('')||'<tr><td class="muted">No snapshot yet</td></tr>';
+const ul=(arr,empty)=>arr&&arr.length?arr.map(x=>'<li>'+esc(x)+'</li>').join(''):`<li class="muted">${empty}</li>`;
+$('facts').innerHTML=ul(C.key_facts,'No key facts yet. Run /project-research.');$('dec').innerHTML=ul(C.decisions,'None recorded.');$('oq').innerHTML=ul(C.open_questions,'None listed.');
+$('doch').textContent=DOC.label;document.title=document.title;
+const col=p=>p>=80?'var(--good)':p>=40?'var(--mid)':'var(--bad)';
+$('scope').innerHTML=sc.exists?`<div>${a(sc.path,'📄 '+sc.path)}</div>${ss?`<div style="margin:10px 0"><div class="small muted">Required${SAME?'':' for '+SL[ss.stage==='EC'?'EC':'PB']}: <b>${ss.required_pct}%</b> · overall ${ss.overall_pct}% · ${sc.runs} run(s)</div><div class="bar" style="height:10px"><i style="width:${ss.required_pct}%;background:${col(ss.required_pct)}"></i></div>
+<div class="small" style="margin-top:6px"><span class="st answered">${ss.required_counts.answered} answered</span> · <span class="st partial">${ss.required_counts.partial} partial</span> · <span class="st unanswered">${ss.required_counts.unanswered} need PM input</span></div></div>`:''}
+<div class="links small">${has(sc.doc_html)?a(sc.doc_html,DOC.label+' document'+(sc.version?' v'+sc.version:'')):''} ${has(sc.status_html)?a(sc.status_html,'Open questions report'):''}${sc.pending_pm_inputs?` <span class="muted">· ${sc.pending_pm_inputs} PM answers queued for next context</span>`:''} ${has(sc.evaluation_html)?a(sc.evaluation_html,'Evaluation'):''}</div>`:`<span class="muted">No ${LBLl} yet. Run ${CMD} after research.</span>`;
+const lbl={references:'Reference research [S#]',market:'Market research [M#]',internet:'Internet research [W#]',value:'Value summary data'};
+$('research').innerHTML='<table>'+['references','market','internet'].map(k=>{const v=D.research[k];return `<tr><td>${lbl[k]}</td><td>${v.length?a(v[v.length-1].path,'latest '+v[v.length-1].v):'<span class="muted">not run</span>'}</td><td class="small muted">${v.slice(0,-1).reverse().map(x=>a(x.path,x.v)).join(' ')}</td></tr>`}).join('')+'</table>';
+$('ctxh').innerHTML=C.history.length?C.history.slice().reverse().map(x=>a(x.path,x.v)).join(' · '):'<span class="muted">—</span>';
+const lk=Object.entries(R.locked||{});
+$('refs').innerHTML=`<table><tr><th>File</th><th>Tag</th><th>Status</th><th>Read on</th></tr>${lk.map(([f,x])=>`<tr><td class="small">${f.startsWith('http')?a(f):a('references/'+f,f)}</td><td>${esc(x.tag)}</td><td class="small">${esc(x.status)}</td><td class="small">${esc(x.read_on)}</td></tr>`).join('')}
+${(rp.new||[]).map(f=>`<tr><td class="small">${a('references/'+f,f)}</td><td>—</td><td><span class="st warn">new · not read</span></td><td></td></tr>`).join('')}${(rp.changed||[]).map(f=>`<tr><td class="small">${a('references/'+f,f)}</td><td>—</td><td><span class="st warn">changed since read</span></td><td></td></tr>`).join('')}</table>`;
+$('value').innerHTML=(D.value.reports.length?D.value.reports.slice().reverse().map((x,i)=>`<div>${a(x.path,(i?'':'⭐ ')+'Value summary '+x.v)}</div>`).join(''):'<span class="muted">No value summary yet.</span>')+(newVal?`<div class="small st warn" style="margin-top:6px">${newVal} new document(s) in value/ not yet summarized</div>`:'');
+$('recent').innerHTML=D.log.recent.length?'<table>'+D.log.recent.map(e=>`<tr><td class="small mono muted">${esc(e.ts.slice(5,16).replace('T',' '))}</td><td class="small">${esc(e.step||e.skill)}</td><td><span class="st ${esc(e.status)}">${esc(e.status)}</span></td><td class="small">${esc(e.summary)}</td></tr>`).join('')+'</table>':'<span class="muted">No activity yet.</span>';
+function files(){const q=$('fq').value.toLowerCase();$('files').innerHTML='<tr><th>Path</th><th>Size</th><th>Modified</th></tr>'+D.files.filter(f=>!q||f.path.toLowerCase().includes(q)).map(f=>`<tr><td>${a(f.path)}</td><td>${f.size>1048576?(f.size/1048576).toFixed(1)+' MB':Math.ceil(f.size/1024)+' KB'}</td><td>${esc(f.mtime)}</td></tr>`).join('')}
+$('fcount').textContent=D.files.length+' files';$('fq').oninput=files;files();
+})();
+</script></body></html>
