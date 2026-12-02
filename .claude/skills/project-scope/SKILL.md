@@ -23,7 +23,7 @@ argument-hint: <Project> [--section <group>]
 `RUN=$(python3 .claude/pmkit/pm.py new-run scope)`, then `pm.py check <Project>`. On failure, stop and log it.
 
 ## Step 1: Prerequisites
-- The type's template exists in `AKAM_Projects/templates/`. If it doesn't (for example `outcome-proposal-template.md` has not been supplied yet), stop and tell the PM.
+- The type's template exists in `AKAM_Projects/templates/`. If it doesn't (for example a renamed or deleted template file), stop and tell the PM.
 - `scopes/` contains nothing except `<Project>_<stem>.md`. If there are other files, **stop** and ask the PM to move them; don't delete anything.
 - The latest context has evidence in §4. If every block says "No evidence yet", warn the PM and suggest `/project-research <Project> --all` first. Continue only if the PM says so.
 - Run `pm.py plan <Project> references`. If `to_read` isn't empty, warn that the context may be missing those files and suggest `/project-research`. Don't block.

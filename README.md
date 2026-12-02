@@ -176,7 +176,7 @@ claude
 ├── templates/
 │   ├── product-scope-template.md      ← the fixed scope template (never edited by agents)
 │   ├── idea-template.md               ← idea brief template (--idea)
-│   └── outcome-proposal-template.md   ← outcome proposal template (--outcome; you supply it as Markdown)
+│   └── outcome-proposal-template.md   ← outcome proposal template (--outcome; converted from the PDF)
 ├── docs/images/                       ← screenshots used in this README
 ├── .claude/
 │   ├── settings.json                  ← shared hook: refreshes the project brief after edits
@@ -238,7 +238,7 @@ mkdir My_Product_Scope        # run inside AKAM_Projects/
 > *PM tip:* name the folder after the **outcome**, not the feature ("Checkout_Latency_Outcome", not "New_Cache_Flag"). The name follows the document through every review.
 
 ### Step 1: `/project-init <Project> --scope | --idea | --outcome`
-**Pick the project type with a flag:** `--scope` writes a Product Scope document, `--idea` an Idea Brief, `--outcome` an Outcome Proposal. Leave the flag out on a new project and it asks you. The type is stored in `<Project>/project.json` and can't change later. Projects without that file are scope projects. (`--outcome` needs `templates/outcome-proposal-template.md`, converted to Markdown from the PDF.)
+**Pick the project type with a flag:** `--scope` writes a Product Scope document, `--idea` an Idea Brief, `--outcome` an Outcome Proposal. Leave the flag out on a new project and it asks you. The type is stored in `<Project>/project.json` and can't change later. Projects without that file are scope projects. (`--outcome` uses `templates/outcome-proposal-template.md`, converted from the "Unified New Outcome Proposal Template" PDF.)
 
 **What it does:**
 - Checks the folder name strictly. It never creates or renames folders.
@@ -336,7 +336,7 @@ Open the latest `<Project>/<Project>_context_v<N>.md`. It's short, structured an
 |---|---|---|
 | Scope | **Product Brief** or **EC** (Execute Commit), taken from the Snapshot | Product Brief: only the `[PB]` sections (use before Concept Commit). EC: every section |
 | Idea brief | one stage | every section |
-| Outcome proposal | one stage unless the supplied template tags sections `[EC]` | every section, or as tagged |
+| Outcome proposal | one stage (the template has no `[EC]` tags) | every section, or as tagged |
 
 > *PM tip:* a scope at Product Brief stage with **honest** gaps is worth more than a "complete" one full of filler. Reviewers trust a document that shows its unknowns.
 
@@ -498,7 +498,7 @@ The skills call it for you. These are the commands you may want yourself:
 |---|---|---|
 | Company or product-line context every session should know | `CLAUDE.md` → *Company / product context* | Keep it short: portfolio, naming conventions, review gates |
 | The templates | `templates/product-scope-template.md` (scope), `idea-template.md`, `outcome-proposal-template.md` | Keep the `# Group` and `## Section` headings. In the scope template keep `# Why/Who/What/How/When`; the other types take their groups from the `# ` headings after the title. `[PB]`/`[EC]` tags set stage requirements, and the *italic* guidance lines become the questions. After changing one, run `pm.py questions --type <scope\|idea\|outcome>` and check the IDs |
-| What "good" looks like per section | `.claude/skills/scope-template-guide/`, `idea-template-guide/`, `outcome-template-guide/` (`SKILL.md`) | Add your org's review expectations here. The outcome guide is a skeleton until the outcome template is supplied |
+| What "good" looks like per section | `.claude/skills/scope-template-guide/`, `idea-template-guide/`, `outcome-template-guide/` (`SKILL.md`) | Add your org's review expectations here. |
 | Research behavior | `.claude/skills/research-rules/SKILL.md`, `.claude/agents/*-researcher.md` | e.g. preferred analyst sources, regions |
 | Report look and feel | `.claude/pmkit/html/` | Plain HTML, CSS and JS. Scope-editor logic is in `scope_engine.js` |
 
